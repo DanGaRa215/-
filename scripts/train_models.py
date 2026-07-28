@@ -56,6 +56,7 @@ def main() -> None:
         default="data/processed/station_municipality_history.csv",
     )
     parser.add_argument("--output-dir", default="data/processed")
+    parser.add_argument("--geography", default="data/processed/station_geography.csv")
     parser.add_argument("--audit-dir", default="artifacts/reports")
     parser.add_argument("--pred-base-year", type=int, default=2014)
     parser.add_argument(
@@ -82,7 +83,7 @@ def main() -> None:
     if population is None or history is None:
         print("population features unavailable; using utilisation features only", flush=True)
     feature_rows, skipped = build_feature_rows(
-        args.panel, args.station_master, BASE_YEARS, band, population, history
+        args.panel, args.station_master, BASE_YEARS, band, population, history, args.geography
     )
     early_positives = _count_early_positives(feature_rows, labels)
     if early_positives < args.min_early_positives:
@@ -90,7 +91,7 @@ def main() -> None:
         # small to say anything, and the band used must be reported.
         band = 0.10
         feature_rows, skipped = build_feature_rows(
-            args.panel, args.station_master, BASE_YEARS, band, population, history
+            args.panel, args.station_master, BASE_YEARS, band, population, history, args.geography
         )
         print(
             f"early-detection band widened to +-{band:.0%} "

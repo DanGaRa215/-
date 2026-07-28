@@ -150,12 +150,20 @@ def build_feature_rows(
     band: float = EARLY_DETECTION_BAND,
     population_path: str | Path | None = None,
     municipality_history_path: str | Path | None = None,
+    geography_path: str | Path | None = None,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """Build one feature row per station and base year that has enough history."""
     series = load_panel(panel_path)
     totals = yearly_totals_from_panel(series)
     line_counts = load_line_counts(station_master)
     base_years = list(base_years)
+
+    geography: dict[str, dict[str, float]] = {}
+    if geography_path and Path(geography_path).exists():
+        from station_collapse.geography import load_geography_features
+
+        geography = load_geography_features(geography_path)
+    geography_keys = sorted(next(iter(geography.values())).keys()) if geography else []
 
     population: dict | None = None
     history: dict | None = None
@@ -186,6 +194,12 @@ def build_feature_rows(
             row: dict[str, Any] = {"station_id": station_id, "base_year": base_year}
             row.update(features)
             row["line_count"] = float(line_counts.get(station_id, 0))
+            if geography_keys:
+                station_geography = geography.get(station_id)
+                for key in geography_keys:
+                    row[key] = (
+                        station_geography[key] if station_geography else 0.0
+                    )
 
             if population is not None and history is not None:
                 from station_collapse.population import population_features

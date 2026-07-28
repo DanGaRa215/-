@@ -46,6 +46,10 @@ LABELS = {
     "pop_change_rate": "人口変化率",
     "pop_change_rate_missing": "人口変化率が欠測",
     "pop_missing": "人口データが欠測",
+    "next_station_m": "次駅までの距離",
+    "next_station_missing": "次駅が欠測",
+    "distance_to_centre_km": "県庁所在地までの距離",
+    "distance_to_tokyo_km": "東京までの距離",
 }
 
 
@@ -92,6 +96,7 @@ def main() -> None:
         "--municipality-history",
         default="data/processed/station_municipality_history.csv",
     )
+    parser.add_argument("--geography", default="data/processed/station_geography.csv")
     parser.add_argument("--audit-dir", default="artifacts/reports")
     parser.add_argument("--figure-dir", default="artifacts/figures")
     args = parser.parse_args()
@@ -117,6 +122,7 @@ def main() -> None:
         args.panel, args.station_master, BASE_YEARS, band,
         args.population if Path(args.population).exists() else None,
         args.municipality_history if Path(args.municipality_history).exists() else None,
+        args.geography,
     )
     columns = feature_columns(feature_rows)
     datasets = build_datasets(feature_rows, labels, columns)
