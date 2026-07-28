@@ -1,0 +1,19 @@
+{
+  "pred.csv": {
+    "columns": [
+      {"name": "station_id", "type": "str"},
+      {"name": "collapse_prob", "type": "float", "minimum": 0, "maximum": 1},
+      {"name": "pred_rank", "type": "int", "minimum": 1}
+    ]
+  },
+  "impact.csv": {
+    "columns": [
+      {"name": "station_id", "type": "str"},
+      {"name": "impact_score", "type": "float", "minimum": 0, "maximum": 1},
+      {"name": "impact_rank", "type": "int", "minimum": 1},
+      {"name": "impact_life", "type": "float"},
+      {"name": "impact_disaster", "type": "float"},
+      {"name": "impact_logistics", "type": "float"}
+    ]
+  }
+}

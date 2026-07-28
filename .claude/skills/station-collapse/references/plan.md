@@ -74,9 +74,9 @@ def spatial_join(stations, points, radius_m):
 
 §4 の2ファイルの列名・型を、この時点で紙に書いて合意する。
 
-- [ ] station_master.csv 完成
-- [ ] spatial_join 共有済み
-- [ ] 出力契約に合意
+- [x] station_master.csv 完成
+- [x] spatial_join 共有済み
+- [x] 出力契約に合意
 
 ---
 
