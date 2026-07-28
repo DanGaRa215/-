@@ -1,0 +1,228 @@
+#!/usr/bin/env python3
+"""Fetch census population by municipality from e-Stat.
+
+Needs a free e-Stat application id, passed with --app-id or in ESTAT_APP_ID.
+
+    python scripts/download_population.py search --word "国勢調査 年齢別 市区町村"
+    python scripts/download_population.py inspect --table-id 0003410379
+    python scripts/download_population.py fetch --table-id 0003410379 --census-year 2010
+
+`search` and `inspect` exist because the right table id has to be pinned by
+looking at the real metadata; guessing it would silently produce the wrong
+population series.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import os
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+from station_collapse.population import (  # noqa: E402
+    ELDERLY_AGE_MIN,
+    WORKING_AGE_MIN,
+    YOUNG_AGE_MAX,
+    EstatError,
+    fetch_table,
+    search_tables,
+)
+
+CACHE_DIR = Path("data/raw/estat")
+OUTPUT = Path("data/processed/municipality_population.csv")
+
+
+def _app_id(args: argparse.Namespace) -> str:
+    app_id = args.app_id or os.environ.get("ESTAT_APP_ID", "")
+    if not app_id:
+        raise SystemExit(
+            "an e-Stat application id is required: pass --app-id or set ESTAT_APP_ID"
+        )
+    return app_id
+
+
+def _class_objects(root: dict) -> list[dict]:
+    objects = root.get("STATISTICAL_DATA", {}).get("CLASS_INF", {}).get("CLASS_OBJ", [])
+    return [objects] if isinstance(objects, dict) else objects
+
+
+def _age_bounds(label: str) -> tuple[int, int] | None:
+    """Turn an age-band label into numeric bounds.
+
+    Returns None for totals and for labels that are not a plain age band, so
+    they are never counted twice into the age ratios.
+    """
+    import re
+
+    text = label.replace("歳", "").replace("～", "~").replace("〜", "~").strip()
+    if "総数" in label or "不詳" in label:
+        return None
+    match = re.fullmatch(r"(\d+)~(\d+)", text)
+    if match:
+        return int(match.group(1)), int(match.group(2))
+    match = re.fullmatch(r"(\d+)以上", text)
+    if match:
+        return int(match.group(1)), 200
+    match = re.fullmatch(r"(\d+)", text)
+    if match:
+        return int(match.group(1)), int(match.group(1))
+    return None
+
+
+def command_search(args: argparse.Namespace) -> None:
+    for table in search_tables(_app_id(args), args.word, args.limit):
+        print(f"{table['id']}  {table['year']}  {table['title'][:90]}")
+
+
+def command_inspect(args: argparse.Namespace) -> None:
+    root = fetch_table(_app_id(args), args.table_id, CACHE_DIR)
+    for obj in _class_objects(root):
+        classes = obj.get("CLASS", [])
+        if isinstance(classes, dict):
+            classes = [classes]
+        print(f"@id={obj.get('@id')}  name={obj.get('@name')}  ({len(classes)} categories)")
+        for item in classes[:12]:
+            print(f"    {item.get('@code')}  {item.get('@name')}")
+        if len(classes) > 12:
+            print(f"    ... {len(classes) - 12} more")
+
+
+def command_fetch(args: argparse.Namespace) -> None:
+    root = fetch_table(_app_id(args), args.table_id, CACHE_DIR)
+    class_objects = {obj.get("@id"): obj for obj in _class_objects(root)}
+
+    area_id = args.area_dimension or next(
+        (key for key, obj in class_objects.items() if "地域" in str(obj.get("@name", ""))),
+        None,
+    )
+    age_id = args.age_dimension or next(
+        (key for key, obj in class_objects.items() if "年齢" in str(obj.get("@name", ""))),
+        None,
+    )
+    if area_id is None or age_id is None:
+        raise SystemExit(
+            "could not identify the area and age dimensions; run `inspect` and pass "
+            "--area-dimension/--age-dimension explicitly"
+        )
+
+    age_labels = {}
+    classes = class_objects[age_id].get("CLASS", [])
+    if isinstance(classes, dict):
+        classes = [classes]
+    for item in classes:
+        age_labels[str(item.get("@code"))] = str(item.get("@name"))
+
+    totals: dict[str, dict[str, float]] = {}
+    values = root.get("STATISTICAL_DATA", {}).get("DATA_INF", {}).get("VALUE", [])
+    skipped = 0
+    for value in values:
+        area = str(value.get(f"@{area_id}", ""))
+        age_code = str(value.get(f"@{age_id}", ""))
+        raw = value.get("$", "")
+        try:
+            count = float(str(raw).replace(",", ""))
+        except ValueError:
+            skipped += 1
+            continue
+        if not area or len(area) != 5 or area.endswith("000"):
+            continue  # prefecture or national rollups, not municipalities
+
+        bucket = totals.setdefault(
+            area, {"total": 0.0, "young": 0.0, "working": 0.0, "elderly": 0.0}
+        )
+        label = age_labels.get(age_code, "")
+        if "総数" in label:
+            bucket["total"] = count
+            continue
+        bounds = _age_bounds(label)
+        if bounds is None:
+            continue
+        low, high = bounds
+        if high <= YOUNG_AGE_MAX:
+            bucket["young"] += count
+        elif low >= ELDERLY_AGE_MIN:
+            bucket["elderly"] += count
+        elif low >= WORKING_AGE_MIN:
+            bucket["working"] += count
+
+    rows = []
+    for area, bucket in sorted(totals.items()):
+        if bucket["total"] <= 0:
+            bucket["total"] = bucket["young"] + bucket["working"] + bucket["elderly"]
+        if bucket["total"] <= 0:
+            continue
+        rows.append(
+            {
+                "municipality_code": area,
+                "census_year": args.census_year,
+                "total": int(bucket["total"]),
+                "young": int(bucket["young"]),
+                "working": int(bucket["working"]),
+                "elderly": int(bucket["elderly"]),
+                "source_table_id": args.table_id,
+            }
+        )
+    if not rows:
+        raise SystemExit("no municipality rows extracted; check the dimension ids")
+
+    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
+    existing = []
+    if OUTPUT.exists():
+        with OUTPUT.open(encoding="utf-8-sig", newline="") as source:
+            existing = [
+                row
+                for row in csv.DictReader(source)
+                if int(row["census_year"]) != args.census_year
+            ]
+    with OUTPUT.open("w", encoding="utf-8", newline="") as destination:
+        writer = csv.DictWriter(
+            destination,
+            fieldnames=[
+                "municipality_code", "census_year", "total",
+                "young", "working", "elderly", "source_table_id",
+            ],
+            lineterminator="\n",
+        )
+        writer.writeheader()
+        writer.writerows(existing + rows)
+    print(
+        f"{len(rows)} municipalities for {args.census_year} -> {OUTPUT} "
+        f"({skipped} unparsable values skipped)",
+        flush=True,
+    )
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--app-id", default="")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    search = sub.add_parser("search")
+    search.add_argument("--word", required=True)
+    search.add_argument("--limit", type=int, default=40)
+    search.set_defaults(func=command_search)
+
+    inspect = sub.add_parser("inspect")
+    inspect.add_argument("--table-id", required=True)
+    inspect.set_defaults(func=command_inspect)
+
+    fetch = sub.add_parser("fetch")
+    fetch.add_argument("--table-id", required=True)
+    fetch.add_argument("--census-year", type=int, required=True)
+    fetch.add_argument("--area-dimension", default="")
+    fetch.add_argument("--age-dimension", default="")
+    fetch.set_defaults(func=command_fetch)
+
+    args = parser.parse_args()
+    try:
+        args.func(args)
+    except EstatError as exc:
+        raise SystemExit(f"e-Stat error: {exc}") from exc
+
+
+if __name__ == "__main__":
+    main()
