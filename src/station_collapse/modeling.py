@@ -300,7 +300,14 @@ def fit_candidate(name: str, factory: Callable[[], Any], train: Dataset, tune: D
         if len(np.unique(tune.y)) < 2:
             notes.append("calibration_skipped_single_class_tune_split")
         else:
-            calibrated = CalibratedClassifierCV(model, method="sigmoid", cv="prefit")
+            try:
+                from sklearn.frozen import FrozenEstimator
+
+                calibrated = CalibratedClassifierCV(
+                    FrozenEstimator(model), method="sigmoid"
+                )
+            except ImportError:  # scikit-learn < 1.6
+                calibrated = CalibratedClassifierCV(model, method="sigmoid", cv="prefit")
             calibrated.fit(tune.X, tune.y)
             model = calibrated
             notes.append("calibrated_on_tune_select")

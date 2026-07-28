@@ -93,7 +93,10 @@ def yearly_totals_from_panel(series: dict[str, dict[int, int]]) -> dict[int, int
 
 
 def utilisation_features(
-    by_year: dict[int, int], totals: dict[int, int], base_year: int
+    by_year: dict[int, int],
+    totals: dict[int, int],
+    base_year: int,
+    band: float = EARLY_DETECTION_BAND,
 ) -> dict[str, float] | None:
     """Features for one station at one base year, or None when history is short."""
     window = list(range(base_year - FEATURE_LOOKBACK, base_year + 1))
@@ -121,7 +124,7 @@ def utilisation_features(
         "change_rate_3y": change_rate_3y,
         "share_change_3y": share_change_3y,
         "decline_streak": float(_decline_streak(by_year, base_year)),
-        "is_early_detection": float(abs(change_rate_3y) <= EARLY_DETECTION_BAND),
+        "is_early_detection": float(abs(change_rate_3y) <= band),
     }
 
 
@@ -129,18 +132,20 @@ def build_feature_rows(
     panel_path: str | Path,
     station_master: str | Path,
     base_years: Iterable[int],
+    band: float = EARLY_DETECTION_BAND,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """Build one feature row per station and base year that has enough history."""
     series = load_panel(panel_path)
     totals = yearly_totals_from_panel(series)
     line_counts = load_line_counts(station_master)
+    base_years = list(base_years)
 
     rows: list[dict[str, Any]] = []
     skipped: list[dict[str, Any]] = []
     for station_id in sorted(series):
         by_year = series[station_id]
         for base_year in base_years:
-            features = utilisation_features(by_year, totals, base_year)
+            features = utilisation_features(by_year, totals, base_year, band)
             if features is None:
                 skipped.append(
                     {
