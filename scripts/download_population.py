@@ -67,6 +67,9 @@ def _age_bounds(label: str) -> tuple[int, int] | None:
     match = re.fullmatch(r"(\d+)以上", text)
     if match:
         return int(match.group(1)), 200
+    match = re.fullmatch(r"(\d+)未満", text)
+    if match:
+        return 0, int(match.group(1)) - 1
     match = re.fullmatch(r"(\d+)", text)
     if match:
         return int(match.group(1)), int(match.group(1))
@@ -92,21 +95,20 @@ def command_inspect(args: argparse.Namespace) -> None:
 
 
 def command_fetch(args: argparse.Namespace) -> None:
-    root = fetch_table(_app_id(args), args.table_id, CACHE_DIR)
+    """Pull one census year from the 年齢（3区分） municipality table family.
+
+    Category codes are pinned rather than inferred: cat01 carries the three age
+    bands, cat02 selects both sexes, and tab selects counts over percentages.
+    """
+    filters = {"cdTab": args.count_code, "cdCat02": args.both_sexes_code}
+    root = fetch_table(_app_id(args), args.table_id, CACHE_DIR, filters)
     class_objects = {obj.get("@id"): obj for obj in _class_objects(root)}
 
-    area_id = args.area_dimension or next(
-        (key for key, obj in class_objects.items() if "地域" in str(obj.get("@name", ""))),
-        None,
-    )
-    age_id = args.age_dimension or next(
-        (key for key, obj in class_objects.items() if "年齢" in str(obj.get("@name", ""))),
-        None,
-    )
-    if area_id is None or age_id is None:
+    age_id = args.age_dimension or "cat01"
+    area_id = args.area_dimension or "area"
+    if age_id not in class_objects or area_id not in class_objects:
         raise SystemExit(
-            "could not identify the area and age dimensions; run `inspect` and pass "
-            "--area-dimension/--age-dimension explicitly"
+            f"dimensions {age_id}/{area_id} not in this table; run `inspect` first"
         )
 
     age_labels = {}
@@ -116,43 +118,60 @@ def command_fetch(args: argparse.Namespace) -> None:
     for item in classes:
         age_labels[str(item.get("@code"))] = str(item.get("@name"))
 
+    def bucket_for(label: str) -> str | None:
+        if "総数" in label:
+            return "total"
+        bounds = _age_bounds(label)
+        if bounds is None:
+            return None
+        low, high = bounds
+        if high <= YOUNG_AGE_MAX:
+            return "young"
+        if low >= ELDERLY_AGE_MIN:
+            return "elderly"
+        if low >= WORKING_AGE_MIN:
+            return "working"
+        return None
+
+    unmapped = {
+        label for code, label in age_labels.items() if bucket_for(label) is None
+    }
+    if unmapped:
+        raise SystemExit(
+            f"unmapped age categories {sorted(unmapped)}; refusing to guess their band"
+        )
+
     totals: dict[str, dict[str, float]] = {}
     values = root.get("STATISTICAL_DATA", {}).get("DATA_INF", {}).get("VALUE", [])
     skipped = 0
     for value in values:
         area = str(value.get(f"@{area_id}", ""))
-        age_code = str(value.get(f"@{age_id}", ""))
-        raw = value.get("$", "")
+        label = age_labels.get(str(value.get(f"@{age_id}", "")), "")
         try:
-            count = float(str(raw).replace(",", ""))
+            count = float(str(value.get("$", "")).replace(",", ""))
         except ValueError:
             skipped += 1
             continue
-        if not area or len(area) != 5 or area.endswith("000"):
-            continue  # prefecture or national rollups, not municipalities
-
+        if len(area) != 5:
+            continue
+        bucket_name = bucket_for(label)
+        if bucket_name is None:
+            continue
         bucket = totals.setdefault(
             area, {"total": 0.0, "young": 0.0, "working": 0.0, "elderly": 0.0}
         )
-        label = age_labels.get(age_code, "")
-        if "総数" in label:
-            bucket["total"] = count
-            continue
-        bounds = _age_bounds(label)
-        if bounds is None:
-            continue
-        low, high = bounds
-        if high <= YOUNG_AGE_MAX:
-            bucket["young"] += count
-        elif low >= ELDERLY_AGE_MIN:
-            bucket["elderly"] += count
-        elif low >= WORKING_AGE_MIN:
-            bucket["working"] += count
+        bucket[bucket_name] = count
 
     rows = []
+    inconsistent = 0
     for area, bucket in sorted(totals.items()):
+        banded = bucket["young"] + bucket["working"] + bucket["elderly"]
         if bucket["total"] <= 0:
-            bucket["total"] = bucket["young"] + bucket["working"] + bucket["elderly"]
+            bucket["total"] = banded
+        elif banded > 0 and abs(banded - bucket["total"]) / bucket["total"] > 0.02:
+            # 年齢不詳 is normally a rounding-level share; a bigger gap means the
+            # categories were read wrongly.
+            inconsistent += 1
         if bucket["total"] <= 0:
             continue
         rows.append(
@@ -168,6 +187,11 @@ def command_fetch(args: argparse.Namespace) -> None:
         )
     if not rows:
         raise SystemExit("no municipality rows extracted; check the dimension ids")
+    if inconsistent:
+        print(
+            f"warning: {inconsistent} areas where the bands differ from the total by >2%",
+            flush=True,
+        )
 
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     existing = []
@@ -213,8 +237,10 @@ def main() -> None:
     fetch = sub.add_parser("fetch")
     fetch.add_argument("--table-id", required=True)
     fetch.add_argument("--census-year", type=int, required=True)
-    fetch.add_argument("--area-dimension", default="")
-    fetch.add_argument("--age-dimension", default="")
+    fetch.add_argument("--area-dimension", default="area")
+    fetch.add_argument("--age-dimension", default="cat01")
+    fetch.add_argument("--count-code", default="020", help="tab code for counts")
+    fetch.add_argument("--both-sexes-code", default="100", help="cat02 code for both sexes")
     fetch.set_defaults(func=command_fetch)
 
     args = parser.parse_args()

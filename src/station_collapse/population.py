@@ -81,10 +81,17 @@ def search_tables(app_id: str, search_word: str, limit: int = 50) -> list[dict[s
     ]
 
 
-def fetch_table(app_id: str, stats_data_id: str, cache_dir: str | Path | None = None) -> dict:
+def fetch_table(
+    app_id: str,
+    stats_data_id: str,
+    cache_dir: str | Path | None = None,
+    filters: dict[str, str] | None = None,
+) -> dict:
     """Fetch one table, caching the raw response so runs are reproducible."""
+    filters = filters or {}
+    cache_key = stats_data_id + ("_" + "_".join(sorted(filters.values())) if filters else "")
     if cache_dir is not None:
-        cache = Path(cache_dir) / f"{stats_data_id}.json"
+        cache = Path(cache_dir) / f"{cache_key}.json"
         if cache.exists():
             return json.loads(cache.read_text(encoding="utf-8"))
 
@@ -94,7 +101,12 @@ def fetch_table(app_id: str, stats_data_id: str, cache_dir: str | Path | None = 
     while True:
         root = _request(
             "getStatsData",
-            {"statsDataId": stats_data_id, "limit": 100_000, "startPosition": start},
+            {
+                "statsDataId": stats_data_id,
+                "limit": 100_000,
+                "startPosition": start,
+                **filters,
+            },
             app_id,
         )
         inf = root.get("STATISTICAL_DATA", {})
@@ -112,7 +124,7 @@ def fetch_table(app_id: str, stats_data_id: str, cache_dir: str | Path | None = 
     if cache_dir is not None:
         cache = Path(cache_dir)
         cache.mkdir(parents=True, exist_ok=True)
-        (cache / f"{stats_data_id}.json").write_text(
+        (cache / f"{cache_key}.json").write_text(
             json.dumps(root, ensure_ascii=False), encoding="utf-8"
         )
     return root
@@ -135,14 +147,23 @@ def previous_census(census_year: int, available: dict[int, int] | None = None) -
 
 def population_features(
     municipality_population: dict[tuple[str, int], dict[str, float]],
-    municipality_code: str,
+    code_by_census: dict[int, str] | str,
     base_year: int,
 ) -> dict[str, float] | None:
-    """Age structure and decline rate for the census usable at the base year."""
+    """Age structure and decline rate for the census usable at the base year.
+
+    `code_by_census` maps each census year to the municipality that contained the
+    station at that time, because mergers changed the codes between 1995 and 2010.
+    A single string is accepted for callers whose geography never moved.
+    """
     census = census_for_base_year(base_year)
     if census is None:
         return None
-    current = municipality_population.get((municipality_code, census))
+    if isinstance(code_by_census, str):
+        code_by_census = {year: code_by_census for year in CENSUS_AVAILABLE_FROM}
+
+    code = code_by_census.get(census)
+    current = municipality_population.get((code, census)) if code else None
     if not current:
         return None
 
@@ -155,21 +176,34 @@ def population_features(
         "pop_young_ratio": current.get("young", 0.0) / total,
         "pop_working_ratio": current.get("working", 0.0) / total,
         "pop_elderly_ratio": current.get("elderly", 0.0) / total,
+        "pop_change_rate": 0.0,
+        "pop_change_rate_missing": 1.0,
     }
 
     earlier_year = previous_census(census)
+    earlier_code = code_by_census.get(earlier_year) if earlier_year is not None else None
     earlier = (
-        municipality_population.get((municipality_code, earlier_year))
-        if earlier_year is not None
+        municipality_population.get((earlier_code, earlier_year))
+        if earlier_code
         else None
     )
-    if earlier and earlier.get("total", 0.0) > 0:
+    # A merger changes what the municipality covers, so a change rate across
+    # different codes would measure the merger rather than the population.
+    if earlier and earlier.get("total", 0.0) > 0 and earlier_code == code:
         features["pop_change_rate"] = total / earlier["total"] - 1
-    else:
-        features["pop_change_rate"] = 0.0
-        features["pop_change_rate_missing"] = 1.0
-    features.setdefault("pop_change_rate_missing", 0.0)
+        features["pop_change_rate_missing"] = 0.0
     return features
+
+
+def load_municipality_history(path: str | Path) -> dict[str, dict[int, str]]:
+    """{station_id: {census_year: municipality_code}} from the historical join."""
+    history: dict[str, dict[int, str]] = {}
+    with Path(path).open(encoding="utf-8-sig", newline="") as source:
+        for row in csv.DictReader(source):
+            history.setdefault(row["station_id"], {})[int(row["census_year"])] = row[
+                "municipality_code"
+            ]
+    return history
 
 
 def load_municipality_population(path: str | Path) -> dict[tuple[str, int], dict[str, float]]:

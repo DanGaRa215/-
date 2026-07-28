@@ -128,17 +128,40 @@ def utilisation_features(
     }
 
 
+POPULATION_KEYS = (
+    "pop_total",
+    "pop_young_ratio",
+    "pop_working_ratio",
+    "pop_elderly_ratio",
+    "pop_change_rate",
+    "pop_change_rate_missing",
+)
+
+
 def build_feature_rows(
     panel_path: str | Path,
     station_master: str | Path,
     base_years: Iterable[int],
     band: float = EARLY_DETECTION_BAND,
+    population_path: str | Path | None = None,
+    municipality_history_path: str | Path | None = None,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """Build one feature row per station and base year that has enough history."""
     series = load_panel(panel_path)
     totals = yearly_totals_from_panel(series)
     line_counts = load_line_counts(station_master)
     base_years = list(base_years)
+
+    population: dict | None = None
+    history: dict | None = None
+    if population_path and municipality_history_path:
+        from station_collapse.population import (
+            load_municipality_history,
+            load_municipality_population,
+        )
+
+        population = load_municipality_population(population_path)
+        history = load_municipality_history(municipality_history_path)
 
     rows: list[dict[str, Any]] = []
     skipped: list[dict[str, Any]] = []
@@ -158,6 +181,23 @@ def build_feature_rows(
             row: dict[str, Any] = {"station_id": station_id, "base_year": base_year}
             row.update(features)
             row["line_count"] = float(line_counts.get(station_id, 0))
+
+            if population is not None and history is not None:
+                from station_collapse.population import population_features
+
+                extra = population_features(
+                    population, history.get(station_id, {}), base_year
+                )
+                if extra is None:
+                    skipped.append(
+                        {
+                            "station_id": station_id,
+                            "base_year": base_year,
+                            "reason": "no_population_for_census",
+                        }
+                    )
+                    continue
+                row.update({key: extra[key] for key in POPULATION_KEYS})
             rows.append(row)
 
     for row in rows:
