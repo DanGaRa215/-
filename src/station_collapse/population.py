@@ -195,6 +195,41 @@ def population_features(
     return features
 
 
+COMMUTING_KEYS = ("day_night_ratio", "commute_out_ratio", "commute_out_pref_ratio")
+
+
+def load_municipality_commuting(
+    path: str | Path,
+) -> dict[tuple[str, int], dict[str, float]]:
+    table: dict[tuple[str, int], dict[str, float]] = {}
+    with Path(path).open(encoding="utf-8-sig", newline="") as source:
+        for row in csv.DictReader(source):
+            table[(row["municipality_code"], int(row["census_year"]))] = {
+                key: float(row[key]) for key in COMMUTING_KEYS
+            }
+    return table
+
+
+def commuting_features(
+    municipality_commuting: dict[tuple[str, int], dict[str, float]],
+    code_by_census: dict[int, str],
+    base_year: int,
+) -> dict[str, float] | None:
+    """Daytime/nighttime ratio and commuting outflow at the usable census.
+
+    A town whose residents overwhelmingly work elsewhere leans on the rail link
+    differently from one that draws workers in, which the ridership series alone
+    does not distinguish.
+    """
+    census = census_for_base_year(base_year)
+    if census is None:
+        return None
+    code = code_by_census.get(census)
+    if not code:
+        return None
+    return municipality_commuting.get((code, census))
+
+
 def load_municipality_history(path: str | Path) -> dict[str, dict[int, str]]:
     """{station_id: {census_year: municipality_code}} from the historical join."""
     history: dict[str, dict[int, str]] = {}

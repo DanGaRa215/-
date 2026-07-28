@@ -50,6 +50,10 @@ LABELS = {
     "next_station_missing": "次駅が欠測",
     "distance_to_centre_km": "県庁所在地までの距離",
     "distance_to_tokyo_km": "東京までの距離",
+    "day_night_ratio": "昼夜間人口比率",
+    "commute_out_ratio": "他市区町村への通勤通学率",
+    "commute_out_pref_ratio": "他県への通勤通学率",
+    "commuting_missing": "通勤データが欠測",
 }
 
 
@@ -97,6 +101,7 @@ def main() -> None:
         default="data/processed/station_municipality_history.csv",
     )
     parser.add_argument("--geography", default="data/processed/station_geography.csv")
+    parser.add_argument("--commuting", default="data/processed/municipality_commuting.csv")
     parser.add_argument("--audit-dir", default="artifacts/reports")
     parser.add_argument("--figure-dir", default="artifacts/figures")
     args = parser.parse_args()
@@ -123,6 +128,7 @@ def main() -> None:
         args.population if Path(args.population).exists() else None,
         args.municipality_history if Path(args.municipality_history).exists() else None,
         args.geography,
+        args.commuting,
     )
     columns = feature_columns(feature_rows)
     datasets = build_datasets(feature_rows, labels, columns)

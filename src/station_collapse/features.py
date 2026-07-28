@@ -142,6 +142,9 @@ POPULATION_KEYS = (
 # told the value is absent.
 POPULATION_ABSENT = {key: 0.0 for key in POPULATION_KEYS} | {"pop_missing": 1.0}
 
+COMMUTING_KEYS = ("day_night_ratio", "commute_out_ratio", "commute_out_pref_ratio")
+COMMUTING_ABSENT = {key: 0.0 for key in COMMUTING_KEYS} | {"commuting_missing": 1.0}
+
 
 def build_feature_rows(
     panel_path: str | Path,
@@ -151,6 +154,7 @@ def build_feature_rows(
     population_path: str | Path | None = None,
     municipality_history_path: str | Path | None = None,
     geography_path: str | Path | None = None,
+    commuting_path: str | Path | None = None,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """Build one feature row per station and base year that has enough history."""
     series = load_panel(panel_path)
@@ -175,6 +179,12 @@ def build_feature_rows(
 
         population = load_municipality_population(population_path)
         history = load_municipality_history(municipality_history_path)
+
+    commuting: dict | None = None
+    if commuting_path and Path(commuting_path).exists() and history is not None:
+        from station_collapse.population import load_municipality_commuting
+
+        commuting = load_municipality_commuting(commuting_path)
 
     rows: list[dict[str, Any]] = []
     skipped: list[dict[str, Any]] = []
@@ -221,6 +231,18 @@ def build_feature_rows(
                 else:
                     row.update({key: extra[key] for key in POPULATION_KEYS})
                     row["pop_missing"] = 0.0
+
+            if commuting is not None and history is not None:
+                from station_collapse.population import commuting_features
+
+                flows = commuting_features(
+                    commuting, history.get(station_id, {}), base_year
+                )
+                if flows is None:
+                    row.update(COMMUTING_ABSENT)
+                else:
+                    row.update({key: flows[key] for key in COMMUTING_KEYS})
+                    row["commuting_missing"] = 0.0
             rows.append(row)
 
     for row in rows:

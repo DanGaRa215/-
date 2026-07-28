@@ -220,6 +220,102 @@ def command_fetch(args: argparse.Namespace) -> None:
     )
 
 
+COMMUTE_OUTPUT = Path("data/processed/municipality_commuting.csv")
+# Matched on label text rather than category code, because the codes are not
+# guaranteed to stay put across census vintages.
+COMMUTE_SERIES = {
+    "night_population": ["常住地による人口_総数(夜間人口)"],
+    "day_population": ["従業地・通学地による人口_総数(昼間人口)"],
+    # The pre-2010 vintages have no combined "他市区町村" line, so it is summed
+    # from its parts, which every vintage carries.
+    "commute_out": [
+        "常住地による人口_自市内他区で従業・通学",
+        "常住地による人口_県内他市区町村で従業・通学",
+        "常住地による人口_他県で従業・通学",
+    ],
+    "commute_out_prefecture": ["常住地による人口_他県で従業・通学"],
+}
+
+
+def command_commute(args: argparse.Namespace) -> None:
+    """Daytime/nighttime population and commuting outflow for one census year.
+
+    A town whose residents mostly work elsewhere depends on the rail link in a
+    different way from one that draws people in, so the ratio is informative on
+    its own terms.
+    """
+    root = fetch_table(_app_id(args), args.table_id, CACHE_DIR, {"cdTab": args.count_code})
+    class_objects = {obj.get("@id"): obj for obj in _class_objects(root)}
+    classes = class_objects.get("cat01", {}).get("CLASS", [])
+    if isinstance(classes, dict):
+        classes = [classes]
+    labels = {str(c.get("@code")): str(c.get("@name")) for c in classes}
+
+    wanted: dict[str, list[str]] = {}
+    for field, names in COMMUTE_SERIES.items():
+        for label in names:
+            codes = [code for code, name in labels.items() if name == label]
+            if not codes:
+                raise SystemExit(
+                    f"category '{label}' not in table {args.table_id}; run `inspect` and "
+                    "check whether this vintage names it differently"
+                )
+            wanted.setdefault(codes[0], []).append(field)
+
+    collected: dict[str, dict[str, float]] = {}
+    for value in root.get("STATISTICAL_DATA", {}).get("DATA_INF", {}).get("VALUE", []):
+        area = str(value.get("@area", ""))
+        fields = wanted.get(str(value.get("@cat01", "")))
+        if not fields or len(area) != 5:
+            continue
+        try:
+            count = float(str(value.get("$", "")).replace(",", ""))
+        except ValueError:
+            continue
+        bucket = collected.setdefault(area, {})
+        for field in fields:
+            bucket[field] = bucket.get(field, 0.0) + count
+
+    rows = []
+    for area, values in sorted(collected.items()):
+        night = values.get("night_population", 0.0)
+        if night <= 0:
+            continue
+        rows.append(
+            {
+                "municipality_code": area,
+                "census_year": args.census_year,
+                "day_night_ratio": f"{values.get('day_population', 0.0) / night:.6f}",
+                "commute_out_ratio": f"{values.get('commute_out', 0.0) / night:.6f}",
+                "commute_out_pref_ratio": (
+                    f"{values.get('commute_out_prefecture', 0.0) / night:.6f}"
+                ),
+                "source_table_id": args.table_id,
+            }
+        )
+    if not rows:
+        raise SystemExit("no municipality rows extracted")
+
+    COMMUTE_OUTPUT.parent.mkdir(parents=True, exist_ok=True)
+    existing = []
+    if COMMUTE_OUTPUT.exists():
+        with COMMUTE_OUTPUT.open(encoding="utf-8-sig", newline="") as source:
+            existing = [
+                row
+                for row in csv.DictReader(source)
+                if int(row["census_year"]) != args.census_year
+            ]
+    fieldnames = [
+        "municipality_code", "census_year", "day_night_ratio",
+        "commute_out_ratio", "commute_out_pref_ratio", "source_table_id",
+    ]
+    with COMMUTE_OUTPUT.open("w", encoding="utf-8", newline="") as destination:
+        writer = csv.DictWriter(destination, fieldnames=fieldnames, lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(existing + rows)
+    print(f"{len(rows)} municipalities for {args.census_year} -> {COMMUTE_OUTPUT}", flush=True)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--app-id", default="")
@@ -242,6 +338,12 @@ def main() -> None:
     fetch.add_argument("--count-code", default="020", help="tab code for counts")
     fetch.add_argument("--both-sexes-code", default="100", help="cat02 code for both sexes")
     fetch.set_defaults(func=command_fetch)
+
+    commute = sub.add_parser("commute")
+    commute.add_argument("--table-id", required=True)
+    commute.add_argument("--census-year", type=int, required=True)
+    commute.add_argument("--count-code", default="020")
+    commute.set_defaults(func=command_commute)
 
     args = parser.parse_args()
     try:
