@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from station_collapse.contracts import validate_csv
+from station_collapse.contracts import validate_csv, validate_handoff
 
 
 class ContractTest(unittest.TestCase):
@@ -36,6 +36,76 @@ class ContractTest(unittest.TestCase):
         )
         with self.assertRaisesRegex(ValueError, "positive"):
             validate_csv(path, "pred")
+
+    def test_rejects_rank_above_row_count(self):
+        path = self._csv(
+            "station_id,collapse_prob,pred_rank\nJRE_0001,0.9,2\n"
+        )
+        with self.assertRaisesRegex(ValueError, "row count"):
+            validate_csv(path, "pred")
+
+    def test_rejects_rank_that_disagrees_with_descending_score(self):
+        path = self._csv(
+            "station_id,collapse_prob,pred_rank\n"
+            "JRE_0001,0.9,2\n"
+            "JRE_0002,0.2,1\n"
+        )
+        with self.assertRaisesRegex(ValueError, "descending collapse_prob"):
+            validate_csv(path, "pred")
+
+    def test_rejects_ranks_that_do_not_start_at_one(self):
+        path = self._csv(
+            "station_id,collapse_prob,pred_rank\n"
+            "JRE_0001,0.9,2\n"
+            "JRE_0002,0.9,2\n"
+        )
+        with self.assertRaisesRegex(ValueError, "start at 1"):
+            validate_csv(path, "pred")
+
+    def test_rejects_unknown_or_whitespace_station_id(self):
+        unknown = self._csv(
+            "station_id,collapse_prob,pred_rank\nJRE_9999,0.9,1\n"
+        )
+        with self.assertRaisesRegex(ValueError, "unknown station_id"):
+            validate_csv(unknown, "pred")
+
+        whitespace = self._csv(
+            "station_id,collapse_prob,pred_rank\n JRE_0001,0.9,1\n"
+        )
+        with self.assertRaisesRegex(ValueError, "whitespace"):
+            validate_csv(whitespace, "pred")
+
+    def test_rejects_header_only_and_extra_row_cells(self):
+        header_only = self._csv("station_id,collapse_prob,pred_rank\n")
+        with self.assertRaisesRegex(ValueError, "at least one"):
+            validate_csv(header_only, "pred")
+
+        extra_cell = self._csv(
+            "station_id,collapse_prob,pred_rank\nJRE_0001,0.9,1,extra\n"
+        )
+        with self.assertRaisesRegex(ValueError, "more or fewer fields"):
+            validate_csv(extra_cell, "pred")
+
+    def test_rejects_impact_components_outside_zero_to_one(self):
+        path = self._csv(
+            "station_id,impact_score,impact_rank,impact_life,"
+            "impact_disaster,impact_logistics\n"
+            "JRE_0001,0.5,1,1.1,0.4,0.3\n"
+        )
+        with self.assertRaisesRegex(ValueError, "impact_life must be between"):
+            validate_csv(path, "impact")
+
+    def test_handoff_requires_the_same_station_set(self):
+        pred = self._csv(
+            "station_id,collapse_prob,pred_rank\nJRE_0001,0.9,1\n"
+        )
+        impact = self._csv(
+            "station_id,impact_score,impact_rank,impact_life,"
+            "impact_disaster,impact_logistics\n"
+            "JRE_0002,0.5,1,0.5,0.4,0.3\n"
+        )
+        with self.assertRaisesRegex(ValueError, "station sets differ"):
+            validate_handoff(pred, impact)
 
 
 if __name__ == "__main__":

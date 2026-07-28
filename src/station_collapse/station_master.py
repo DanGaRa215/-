@@ -12,6 +12,7 @@ from typing import Any
 from station_collapse.spatial import haversine_m
 
 JR_EAST_OPERATOR = "東日本旅客鉄道"
+LEGACY_STATION_GROUP_RADIUS_M = 600
 STATION_COLUMNS = (
     "station_id",
     "station_name",
@@ -101,6 +102,126 @@ def _property(properties: dict[str, Any], code: str, japanese: str) -> Any:
     return properties.get(code, properties.get(japanese))
 
 
+def _station_id_number(station_id: str) -> int:
+    prefix, separator, number = station_id.partition("_")
+    if prefix != "JRE" or separator != "_" or not number.isdigit():
+        raise ValueError(f"invalid station_id in registry: {station_id}")
+    return int(number)
+
+
+def _load_id_registry(path: str | Path) -> list[dict[str, str]]:
+    with Path(path).open(encoding="utf-8-sig", newline="") as source:
+        reader = csv.DictReader(source)
+        required = {"station_id", "station_name", "pref", "lat", "lon"}
+        if not required.issubset(reader.fieldnames or ()):
+            raise ValueError(
+                "ID registry must contain station_id, station_name, pref, lat and lon"
+            )
+        rows = list(reader)
+    station_ids = [row["station_id"] for row in rows]
+    if len(station_ids) != len(set(station_ids)):
+        raise ValueError("ID registry contains duplicate station_id values")
+    for station_id in station_ids:
+        _station_id_number(station_id)
+    return rows
+
+
+def _assign_station_ids(
+    rows: list[dict[str, Any]], id_registry: str | Path | None
+) -> None:
+    if id_registry is None:
+        for number, row in enumerate(rows, start=1):
+            row["station_id"] = f"JRE_{number:04d}"
+        return
+
+    registry_rows = _load_id_registry(id_registry)
+    old_by_name_pref: dict[tuple[str, str], list[dict[str, str]]] = defaultdict(list)
+    new_by_name_pref: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
+    for old_row in registry_rows:
+        old_by_name_pref[(old_row["station_name"], old_row["pref"])].append(old_row)
+    for row in rows:
+        new_by_name_pref[(str(row["station_name"]), str(row["pref"]))].append(row)
+
+    used_ids: set[str] = set()
+    for key, new_rows in new_by_name_pref.items():
+        old_rows = old_by_name_pref.get(key, [])
+        if not old_rows:
+            continue
+        if len(new_rows) == 1:
+            if len(old_rows) == 1:
+                old_row = old_rows[0]
+            else:
+                distances = [
+                    (
+                        haversine_m(
+                            float(new_rows[0]["lat"]),
+                            float(new_rows[0]["lon"]),
+                            float(candidate["lat"]),
+                            float(candidate["lon"]),
+                        ),
+                        candidate,
+                    )
+                    for candidate in old_rows
+                ]
+                nearby = [
+                    candidate
+                    for distance, candidate in distances
+                    if distance <= LEGACY_STATION_GROUP_RADIUS_M
+                ]
+                if len(nearby) > 1:
+                    # A corrected physical-station grouping collapsed several
+                    # old rows. Preserve the earliest ID and retire the others.
+                    old_row = min(
+                        nearby,
+                        key=lambda item: _station_id_number(item["station_id"]),
+                    )
+                elif nearby:
+                    old_row = nearby[0]
+                else:
+                    old_row = min(distances, key=lambda item: item[0])[1]
+            new_rows[0]["station_id"] = old_row["station_id"]
+            used_ids.add(old_row["station_id"])
+            continue
+
+        pairs = sorted(
+            (
+                haversine_m(
+                    float(new_row["lat"]),
+                    float(new_row["lon"]),
+                    float(old_row["lat"]),
+                    float(old_row["lon"]),
+                ),
+                _station_id_number(old_row["station_id"]),
+                new_index,
+                old_index,
+            )
+            for new_index, new_row in enumerate(new_rows)
+            for old_index, old_row in enumerate(old_rows)
+        )
+        assigned_new_rows: set[int] = set()
+        for _, _, new_index, old_index in pairs:
+            new_row = new_rows[new_index]
+            old_row = old_rows[old_index]
+            station_id = old_row["station_id"]
+            if new_index in assigned_new_rows or station_id in used_ids:
+                continue
+            new_row["station_id"] = station_id
+            assigned_new_rows.add(new_index)
+            used_ids.add(station_id)
+
+    next_number = max(
+        (_station_id_number(row["station_id"]) for row in registry_rows),
+        default=0,
+    ) + 1
+    for row in rows:
+        if "station_id" not in row:
+            while f"JRE_{next_number:04d}" in used_ids:
+                next_number += 1
+            row["station_id"] = f"JRE_{next_number:04d}"
+            used_ids.add(str(row["station_id"]))
+            next_number += 1
+
+
 def _assign_prefectures(
     rows: list[dict[str, Any]], boundary_paths: Iterable[str | Path]
 ) -> None:
@@ -140,12 +261,15 @@ def _assign_prefectures(
 def build_station_master(
     station_geojson: str | Path,
     prefecture_geojsons: Iterable[str | Path],
+    id_registry: str | Path | None = None,
 ) -> list[dict[str, str | float]]:
     """Return one row per physical JR East station.
 
     Modern features sharing a group code are treated as one physical station.
-    For N02-19, which has no station codes, same-name features within 300m are
-    grouped. Line names are retained as a pipe-delimited, sorted value.
+    For N02-19, which has no station codes, same-name features within 600m are
+    grouped. Line names are retained as a pipe-delimited, sorted value. When
+    an ID registry is supplied, existing IDs are preserved and new IDs are
+    appended instead of renumbering the master.
     """
     source = _load_json(station_geojson)
     groups: dict[str, list[dict[str, Any]]] = defaultdict(list)
@@ -165,7 +289,10 @@ def build_station_master(
             lon = sum(point[0] for point in points) / len(points)
             lat = sum(point[1] for point in points) / len(points)
             for group_lon, group_lat, candidate in legacy_groups[name]:
-                if haversine_m(lat, lon, group_lat, group_lon) <= 300:
+                if (
+                    haversine_m(lat, lon, group_lat, group_lon)
+                    <= LEGACY_STATION_GROUP_RADIUS_M
+                ):
                     group_code = candidate
                     break
             else:
@@ -224,8 +351,8 @@ def build_station_master(
         )
     else:
         rows.sort(key=lambda row: str(row["_group_code"]))
-    for number, row in enumerate(rows, start=1):
-        row["station_id"] = f"JRE_{number:04d}"
+    _assign_station_ids(rows, id_registry)
+    for row in rows:
         del row["_group_code"]
     return rows
 

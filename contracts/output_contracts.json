@@ -11,9 +11,9 @@
       {"name": "station_id", "type": "str"},
       {"name": "impact_score", "type": "float", "minimum": 0, "maximum": 1},
       {"name": "impact_rank", "type": "int", "minimum": 1},
-      {"name": "impact_life", "type": "float"},
-      {"name": "impact_disaster", "type": "float"},
-      {"name": "impact_logistics", "type": "float"}
+      {"name": "impact_life", "type": "float", "minimum": 0, "maximum": 1},
+      {"name": "impact_disaster", "type": "float", "minimum": 0, "maximum": 1},
+      {"name": "impact_logistics", "type": "float", "minimum": 0, "maximum": 1}
     ]
   }
 }
