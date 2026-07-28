@@ -39,6 +39,13 @@ LABELS = {
     "share_change_3y": "シェアの3年変化率",
     "decline_streak": "減少連続年数",
     "line_count": "接続路線数",
+    "pop_total": "市区町村人口",
+    "pop_young_ratio": "年少人口比率",
+    "pop_working_ratio": "生産年齢人口比率",
+    "pop_elderly_ratio": "高齢化率",
+    "pop_change_rate": "人口変化率",
+    "pop_change_rate_missing": "人口変化率が欠測",
+    "pop_missing": "人口データが欠測",
 }
 
 
@@ -80,6 +87,11 @@ def main() -> None:
     parser.add_argument("--panel", default="data/processed/ridership_panel.csv")
     parser.add_argument("--labels", default="data/processed/labels.csv")
     parser.add_argument("--station-master", default="data/processed/station_master.csv")
+    parser.add_argument("--population", default="data/processed/municipality_population.csv")
+    parser.add_argument(
+        "--municipality-history",
+        default="data/processed/station_municipality_history.csv",
+    )
     parser.add_argument("--audit-dir", default="artifacts/reports")
     parser.add_argument("--figure-dir", default="artifacts/figures")
     args = parser.parse_args()
@@ -102,7 +114,9 @@ def main() -> None:
     labels = load_labels(args.labels)
     band = float(report.get("early_detection_band", 0.05))
     feature_rows, _ = build_feature_rows(
-        args.panel, args.station_master, BASE_YEARS, band
+        args.panel, args.station_master, BASE_YEARS, band,
+        args.population if Path(args.population).exists() else None,
+        args.municipality_history if Path(args.municipality_history).exists() else None,
     )
     columns = feature_columns(feature_rows)
     datasets = build_datasets(feature_rows, labels, columns)

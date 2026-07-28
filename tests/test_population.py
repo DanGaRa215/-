@@ -64,6 +64,36 @@ class PopulationFeatureTest(unittest.TestCase):
     def test_unknown_municipality_returns_nothing(self):
         self.assertIsNone(population_features(self._table(), "99999", 2011))
 
+    def test_change_rate_is_withheld_when_the_municipality_merged(self):
+        """A merger changes the area, so the two totals are not comparable."""
+        table = {
+            ("01111", 2005): {"total": 900.0, "young": 80.0, "working": 620.0, "elderly": 200.0},
+            ("01222", 2010): {"total": 2000.0, "young": 150.0, "working": 1250.0, "elderly": 600.0},
+        }
+        merged = population_features(table, {2005: "01111", 2010: "01222"}, 2011)
+
+        self.assertEqual(merged["pop_total"], 2000.0)
+        self.assertEqual(merged["pop_change_rate_missing"], 1.0)
+        self.assertEqual(merged["pop_change_rate"], 0.0)
+
+    def test_change_rate_is_used_when_the_code_is_unchanged(self):
+        table = {
+            ("01111", 2005): {"total": 1000.0, "young": 80.0, "working": 620.0, "elderly": 300.0},
+            ("01111", 2010): {"total": 900.0, "young": 70.0, "working": 530.0, "elderly": 300.0},
+        }
+        stable = population_features(table, {2005: "01111", 2010: "01111"}, 2011)
+        self.assertEqual(stable["pop_change_rate_missing"], 0.0)
+        self.assertAlmostEqual(stable["pop_change_rate"], -0.1)
+
+    def test_a_station_uses_the_code_in_force_at_that_census(self):
+        table = {
+            ("01111", 2000): {"total": 500.0, "young": 60.0, "working": 340.0, "elderly": 100.0},
+            ("01222", 2010): {"total": 2000.0, "young": 150.0, "working": 1250.0, "elderly": 600.0},
+        }
+        codes = {2000: "01111", 2010: "01222"}
+        self.assertEqual(population_features(table, codes, 2004)["pop_total"], 500.0)
+        self.assertEqual(population_features(table, codes, 2011)["pop_total"], 2000.0)
+
 
 if __name__ == "__main__":
     unittest.main()

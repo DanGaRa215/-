@@ -50,6 +50,11 @@ def main() -> None:
     parser.add_argument("--panel", default="data/processed/ridership_panel.csv")
     parser.add_argument("--labels", default="data/processed/labels.csv")
     parser.add_argument("--station-master", default="data/processed/station_master.csv")
+    parser.add_argument("--population", default="data/processed/municipality_population.csv")
+    parser.add_argument(
+        "--municipality-history",
+        default="data/processed/station_municipality_history.csv",
+    )
     parser.add_argument("--output-dir", default="data/processed")
     parser.add_argument("--audit-dir", default="artifacts/reports")
     parser.add_argument("--pred-base-year", type=int, default=2014)
@@ -68,8 +73,16 @@ def main() -> None:
         raise SystemExit(f"{args.labels} has no rows; run build_ridership_labels.py first")
 
     band = EARLY_DETECTION_BAND
+    population = args.population if Path(args.population).exists() else None
+    history = (
+        args.municipality_history
+        if Path(args.municipality_history).exists()
+        else None
+    )
+    if population is None or history is None:
+        print("population features unavailable; using utilisation features only", flush=True)
     feature_rows, skipped = build_feature_rows(
-        args.panel, args.station_master, BASE_YEARS, band
+        args.panel, args.station_master, BASE_YEARS, band, population, history
     )
     early_positives = _count_early_positives(feature_rows, labels)
     if early_positives < args.min_early_positives:
@@ -77,7 +90,7 @@ def main() -> None:
         # small to say anything, and the band used must be reported.
         band = 0.10
         feature_rows, skipped = build_feature_rows(
-            args.panel, args.station_master, BASE_YEARS, band
+            args.panel, args.station_master, BASE_YEARS, band, population, history
         )
         print(
             f"early-detection band widened to +-{band:.0%} "

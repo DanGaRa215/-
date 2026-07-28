@@ -136,6 +136,11 @@ POPULATION_KEYS = (
     "pop_change_rate",
     "pop_change_rate_missing",
 )
+# Feature-side missingness is filled with zero and flagged, so a station is not
+# dropped for it. This is not the forbidden zero-filling of ridership: that would
+# fabricate the quantity the label is computed from, whereas here the model is
+# told the value is absent.
+POPULATION_ABSENT = {key: 0.0 for key in POPULATION_KEYS} | {"pop_missing": 1.0}
 
 
 def build_feature_rows(
@@ -189,15 +194,19 @@ def build_feature_rows(
                     population, history.get(station_id, {}), base_year
                 )
                 if extra is None:
+                    # Dropping these would remove exactly the merged rural
+                    # municipalities this study is about, so flag instead.
+                    row.update(POPULATION_ABSENT)
                     skipped.append(
                         {
                             "station_id": station_id,
                             "base_year": base_year,
-                            "reason": "no_population_for_census",
+                            "reason": "population_flagged_missing",
                         }
                     )
-                    continue
-                row.update({key: extra[key] for key in POPULATION_KEYS})
+                else:
+                    row.update({key: extra[key] for key in POPULATION_KEYS})
+                    row["pop_missing"] = 0.0
             rows.append(row)
 
     for row in rows:

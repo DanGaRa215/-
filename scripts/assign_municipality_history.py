@@ -65,7 +65,8 @@ def load_year(year_dir: Path) -> tuple[dict, list]:
 
     grid: dict[tuple[int, int], list[int]] = defaultdict(list)
     entries: list[tuple[str, str, list]] = []
-    for shp in sorted(year_dir.glob("*/*.shp")):
+    # Some archives extract flat and others into a nested folder, so search deep.
+    for shp in sorted(year_dir.rglob("*.shp")):
         reader = shapefile.Reader(str(shp), encoding="cp932", encodingErrors="replace")
         fields = [f[0] for f in reader.fields[1:]]
         code_field = _code_field(fields)
