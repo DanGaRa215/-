@@ -18,6 +18,10 @@ def _coordinate(record: Mapping[str, Any], field: str) -> float:
         raise ValueError(f"{field} must be a finite number") from exc
     if not isfinite(value):
         raise ValueError(f"{field} must be a finite number")
+    if field == "lat" and not -90 <= value <= 90:
+        raise ValueError("lat must be between -90 and 90")
+    if field == "lon" and not -180 <= value <= 180:
+        raise ValueError("lon must be between -180 and 180")
     return value
 
 
@@ -79,7 +83,11 @@ def spatial_join(
 
         count = 0
         value_sum = 0.0
-        for lat_offset in range(-1, 2):
+        # A degree of latitude is slightly shorter than the conservative
+        # indexing constant at Japan's latitude. Search two neighbouring
+        # latitude cells so a point just inside the haversine radius cannot be
+        # omitted at a cell boundary.
+        for lat_offset in range(-2, 3):
             for lon_offset in range(-longitude_span, longitude_span + 1):
                 candidates = buckets.get(
                     (lat_cell + lat_offset, lon_cell + lon_offset), ()

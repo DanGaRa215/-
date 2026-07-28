@@ -16,8 +16,18 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("contract", choices=("pred", "impact"))
     parser.add_argument("csv_path")
+    parser.add_argument(
+        "--station-master",
+        default=str(
+            Path(__file__).resolve().parents[1]
+            / "data/processed/station_master.csv"
+        ),
+        help="station master used to reject unknown station IDs",
+    )
     args = parser.parse_args()
-    row_count = validate_csv(args.csv_path, args.contract)
+    row_count = validate_csv(
+        args.csv_path, args.contract, station_master=args.station_master
+    )
     print(f"{args.csv_path}: valid {args.contract} contract ({row_count} rows)")
 
 

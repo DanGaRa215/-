@@ -37,6 +37,35 @@ class SpatialJoinTest(unittest.TestCase):
                 500,
             )
 
+    def test_does_not_miss_point_inside_radius_at_latitude_cell_boundary(self):
+        result = spatial_join(
+            [
+                {
+                    "station_id": "JRE_1569",
+                    "lat": 35.4114250,
+                    "lon": 139.3771850,
+                }
+            ],
+            [{"lat": 35.41591789478319, "lon": 139.3771850}],
+            500,
+        )
+
+        self.assertEqual(result[0]["count"], 1)
+
+    def test_rejects_coordinates_outside_world_bounds(self):
+        with self.assertRaisesRegex(ValueError, "lat must be between"):
+            spatial_join(
+                [{"station_id": "JRE_0001", "lat": 139.0, "lon": 35.0}],
+                [],
+                500,
+            )
+        with self.assertRaisesRegex(ValueError, "lon must be between"):
+            spatial_join(
+                [{"station_id": "JRE_0001", "lat": 35.0, "lon": 181.0}],
+                [],
+                500,
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

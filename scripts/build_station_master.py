@@ -25,12 +25,19 @@ def parse_args() -> argparse.Namespace:
         help="N03 administrative-area GeoJSON files",
     )
     parser.add_argument("--output", required=True)
+    parser.add_argument(
+        "--id-registry",
+        help=(
+            "existing station_master.csv whose IDs must be preserved; "
+            "new stations receive IDs after its maximum"
+        ),
+    )
     return parser.parse_args()
 
 
 def main() -> None:
     args = parse_args()
-    rows = build_station_master(args.stations, args.boundaries)
+    rows = build_station_master(args.stations, args.boundaries, args.id_registry)
     write_station_master(rows, args.output)
     print(f"wrote {len(rows)} stations to {args.output}")
 
