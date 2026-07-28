@@ -25,6 +25,7 @@ from station_collapse.modeling import (  # noqa: E402
     evaluate_scores,
     fit_candidate,
     load_labels,
+    search_hyperparameters,
     select_main_table,
     trend_rule_scores,
 )
@@ -119,6 +120,7 @@ def main() -> None:
 
     results = []
     missing_libraries = []
+    best_params: dict = {}
 
     started = time.perf_counter()
     scores = trend_rule_scores(evaluation)
@@ -137,7 +139,13 @@ def main() -> None:
         family, factory = factories[name]
         try:
             fit_started = time.perf_counter()
-            model, notes = fit_candidate(name, factory, train, tune_select)
+            # Hyper-parameters come from the 2010 split; the evaluation years are
+            # never consulted for any choice.
+            params, search_score = search_hyperparameters(
+                name, factory, train, tune_search
+            )
+            best_params[name] = {"params": params, "tune_search_pr_auc": search_score}
+            model, notes = fit_candidate(name, factory, train, tune_select, params)
             fit_seconds = time.perf_counter() - fit_started
 
             predict_started = time.perf_counter()
@@ -204,6 +212,7 @@ def main() -> None:
         },
         "feature_rows_skipped": len(skipped),
         "missing_libraries": missing_libraries,
+        "hyperparameters": best_params,
         "main_table": {
             slot: (None if result is None else asdict(result))
             for slot, result in main_table.items()
@@ -216,7 +225,8 @@ def main() -> None:
     )
 
     _write_predictions(
-        args, feature_rows, columns, labels, train, tune_select, main_table, results
+        args, feature_rows, columns, labels, train, tune_select, main_table,
+        best_params,
     )
     print(json.dumps(report["main_table"], ensure_ascii=False, indent=2, default=float))
 
@@ -293,7 +303,7 @@ def _write_disaster_sensitivity(audit_dir: Path, labels, results, evaluation, ma
 
 def _write_predictions(
     args, feature_rows, columns, labels, train: Dataset, tune_select: Dataset,
-    main_table, results,
+    main_table, best_params,
 ) -> None:
     """Score every station at the latest base year with the best tree model."""
     import numpy as np
@@ -304,7 +314,10 @@ def _write_predictions(
         return
 
     family, factory = candidate_factories()[best.name]
-    model, _ = fit_candidate(best.name, factory, train, tune_select)
+    model, _ = fit_candidate(
+        best.name, factory, train, tune_select,
+        (best_params.get(best.name) or {}).get("params"),
+    )
 
     rows = [row for row in feature_rows if row["base_year"] == args.pred_base_year]
     if not rows:

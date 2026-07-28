@@ -135,7 +135,10 @@ def main() -> None:
 
     name = best_tree["name"]
     family, factory = candidate_factories()[name]
-    model, _ = fit_candidate(name, factory, datasets["train"], datasets["tune_select"])
+    tuned = (report.get("hyperparameters") or {}).get(name) or {}
+    model, _ = fit_candidate(
+        name, factory, datasets["train"], datasets["tune_select"], tuned.get("params")
+    )
 
     ranked = importances(model, columns)
     if ranked is None:

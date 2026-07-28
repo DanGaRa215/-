@@ -242,6 +242,89 @@ def candidate_factories() -> dict[str, tuple[str, Callable[[], Any]]]:
     return candidates
 
 
+# Small grids searched on the 2010 split only. They are deliberately short: the
+# tuning split is one base year, so a large grid would just fit its noise.
+PARAM_GRIDS: dict[str, list[dict[str, Any]]] = {
+    "logreg_l1": [{"model__C": c} for c in (0.01, 0.1, 1.0)],
+    "logreg_l2": [{"model__C": c} for c in (0.01, 0.1, 1.0, 10.0)],
+    "logreg_elasticnet": [
+        {"model__C": c, "model__l1_ratio": r} for c in (0.1, 1.0) for r in (0.2, 0.5, 0.8)
+    ],
+    "random_forest": [
+        {"min_samples_leaf": leaf, "max_features": features}
+        for leaf in (2, 5, 20)
+        for features in ("sqrt", None)
+    ],
+    "extra_trees": [{"min_samples_leaf": leaf} for leaf in (2, 5, 20)],
+    "hist_gradient_boosting": [
+        {"learning_rate": rate, "max_leaf_nodes": nodes}
+        for rate in (0.03, 0.1)
+        for nodes in (15, 31)
+    ],
+    "lightgbm": [
+        {"learning_rate": rate, "num_leaves": leaves}
+        for rate in (0.03, 0.1)
+        for leaves in (15, 31)
+    ],
+    "xgboost": [
+        {"learning_rate": rate, "max_depth": depth}
+        for rate in (0.03, 0.1)
+        for depth in (3, 6)
+    ],
+    "catboost": [
+        {"learning_rate": rate, "depth": depth}
+        for rate in (0.03, 0.1)
+        for depth in (4, 6)
+    ],
+    "rbf_svm": [
+        {"model__C": c, "model__gamma": g} for c in (0.5, 1.0, 10.0) for g in ("scale",)
+    ],
+    "mlp": [
+        {"model__hidden_layer_sizes": size, "model__alpha": alpha}
+        for size in ((32, 16), (64,))
+        for alpha in (1e-4, 1e-2)
+    ],
+}
+
+
+def search_hyperparameters(
+    name: str,
+    factory: Callable[[], Any],
+    train: Dataset,
+    tune_search: Dataset,
+) -> tuple[dict[str, Any], float]:
+    """Pick hyper-parameters on the 2010 split, never on the evaluation years."""
+    import numpy as np
+    from sklearn.metrics import average_precision_score
+
+    grid = PARAM_GRIDS.get(name, [])
+    if not grid or len(tune_search.y) == 0 or len(np.unique(tune_search.y)) < 2:
+        return {}, float("nan")
+
+    best_params: dict[str, Any] = {}
+    best_score = -1.0
+    for params in grid:
+        model = factory()
+        try:
+            model.set_params(**params)
+            X, y = train.X, train.y
+            if name == "mlp":
+                X, y, _ = _balance_by_repetition(train.X, train.y)
+            if name == "xgboost":
+                positives = max(int(train.y.sum()), 1)
+                model.set_params(
+                    scale_pos_weight=(len(train.y) - positives) / positives
+                )
+            model.fit(X, y)
+            scores = _positive_scores(model, tune_search.X)
+            score = float(average_precision_score(tune_search.y, scores))
+        except Exception:  # noqa: BLE001 - a bad combination just loses the search
+            continue
+        if score > best_score:
+            best_score, best_params = score, params
+    return best_params, best_score if best_score >= 0 else float("nan")
+
+
 def _balance_by_repetition(X: Any, y: Any) -> tuple[Any, Any, int]:
     """Repeat minority rows so the classes are roughly even.
 
@@ -269,13 +352,22 @@ def _positive_scores(model: Any, X: Any) -> Any:
     return model.decision_function(X)
 
 
-def fit_candidate(name: str, factory: Callable[[], Any], train: Dataset, tune: Dataset) -> tuple[Any, list[str]]:
+def fit_candidate(
+    name: str,
+    factory: Callable[[], Any],
+    train: Dataset,
+    tune: Dataset,
+    params: dict[str, Any] | None = None,
+) -> tuple[Any, list[str]]:
     """Fit one candidate, calibrating the SVM on tune data only."""
     import numpy as np
     from sklearn.calibration import CalibratedClassifierCV
 
     notes: list[str] = []
     model = factory()
+    if params:
+        model.set_params(**params)
+        notes.append("tuned:" + ",".join(f"{k}={v}" for k, v in sorted(params.items())))
     X, y = train.X, train.y
 
     if name == "xgboost":
