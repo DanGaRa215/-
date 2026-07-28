@@ -95,11 +95,20 @@ def main() -> None:
     if not run("train_models", [venv, "scripts/train_models.py"]):
         return
     run("make_figures", [venv, "scripts/make_figures.py"], required=False)
+    run("run_sensitivity", [venv, "scripts/run_sensitivity.py"], required=False)
     run(
         "validate_contract",
         [python, "scripts/validate_contract.py", "pred", "data/processed/pred.csv"],
         required=False,
     )
+
+    # The scatter needs 担当B's half of the contract, which may not exist yet.
+    impact = ROOT / "data" / "processed" / "impact.csv"
+    if impact.exists():
+        run("make_scatter", [venv, "scripts/make_scatter.py"], required=False)
+    else:
+        log("impact.csv not present; skipping the scatter (rerun make_scatter.py later)")
+
     log("PIPELINE DONE")
 
 

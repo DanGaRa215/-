@@ -63,8 +63,14 @@ def build_datasets(
     feature_rows: list[dict[str, Any]],
     labels: dict[tuple[str, int], dict[str, Any]],
     feature_columns: list[str],
+    target: str = TARGET,
+    keep: Callable[[dict[str, Any]], bool] | None = None,
 ) -> dict[str, Dataset]:
-    """Join features to labels and bucket the result by time split."""
+    """Join features to labels and bucket the result by time split.
+
+    `target` selects which of the label definitions to predict, and `keep` can
+    drop label rows (used to re-run without the earthquake-affected lines).
+    """
     import numpy as np
 
     buckets: dict[str, dict[str, list]] = {
@@ -75,12 +81,14 @@ def build_datasets(
         label = labels.get(key)
         if label is None:
             continue
+        if keep is not None and not keep(label):
+            continue
         split = label["split"]
         if split not in buckets:
             continue
         bucket = buckets[split]
         bucket["X"].append([float(row[column]) for column in feature_columns])
-        bucket["y"].append(int(label[TARGET]))
+        bucket["y"].append(int(label[target]))
         bucket["ids"].append(row["station_id"])
         bucket["years"].append(row["base_year"])
         bucket["early"].append(bool(row.get("is_early_detection", 0.0)))
