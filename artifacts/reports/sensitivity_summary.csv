@@ -1,0 +1,17 @@
+target,model,pr_auc_all,pr_auc_without_disaster_lines,difference
+y_3yr_decline,logreg_elasticnet,0.4971,0.4884,-0.0087
+y_3yr_decline,mlp,0.4941,0.4986,+0.0045
+y_3yr_decline,trend_rule,0.4533,0.4491,-0.0042
+y_3yr_decline,xgboost,0.4976,0.4679,-0.0297
+y_collapse20,logreg_elasticnet,0.4281,0.4394,+0.0113
+y_collapse20,mlp,0.3457,0.3690,+0.0233
+y_collapse20,trend_rule,0.2981,0.3087,+0.0106
+y_collapse20,xgboost,0.4015,0.4139,+0.0124
+y_collapse30,logreg_elasticnet,0.2545,0.2587,+0.0042
+y_collapse30,mlp,0.1993,0.2331,+0.0338
+y_collapse30,trend_rule,0.1721,0.1783,+0.0062
+y_collapse30,xgboost,0.2224,0.2056,-0.0168
+y_collapse40,logreg_elasticnet,0.1079,0.1018,-0.0061
+y_collapse40,mlp,0.1126,0.1242,+0.0116
+y_collapse40,trend_rule,0.0948,0.0985,+0.0037
+y_collapse40,xgboost,0.0791,0.0899,+0.0108

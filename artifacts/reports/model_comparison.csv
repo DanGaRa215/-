@@ -1,0 +1,13 @@
+model,family,tune_select_pr_auc,pr_auc,recall_at_100,hits_at_100,roc_auc,accuracy,early_pr_auc,early_samples,early_positives,fit_seconds,predict_seconds,notes
+trend_rule,baseline,0.050919,0.172099,0.227723,23,0.654766,0.516699,0.0815248,1447,29,0.000,0.000,
+logreg_l1,linear,0.139164,0.255458,0.29703,30,0.9125,0.538964,0.223957,1447,29,2.573,0.001,tuned:model__C=0.1
+logreg_l2,linear,0.138282,0.25373,0.306931,31,0.912022,0.538964,0.218839,1447,29,0.080,0.000,tuned:model__C=0.01
+logreg_elasticnet,linear,0.140062,0.254451,0.29703,30,0.912496,0.538964,0.223597,1447,29,9.867,0.001,"tuned:model__C=0.1,model__l1_ratio=0.8"
+random_forest,tree,0.3124,0.231379,0.247525,25,0.895215,0.540883,0.212174,1447,29,13.837,0.037,"tuned:max_features=sqrt,min_samples_leaf=2"
+extra_trees,tree,0.308688,0.291351,0.316832,32,0.897815,0.537428,0.213529,1447,29,1.712,0.037,tuned:min_samples_leaf=2
+hist_gradient_boosting,tree,0.348144,0.231946,0.267327,27,0.849093,0.535125,0.181901,1447,29,6.693,0.012,"tuned:learning_rate=0.1,max_leaf_nodes=31"
+lightgbm,tree,0.320471,0.224774,0.287129,29,0.86281,0.53666,0.170607,1447,29,7.116,0.015,"tuned:learning_rate=0.1,num_leaves=31"
+xgboost,tree,0.341004,0.222448,0.257426,26,0.827915,0.532054,0.191284,1447,29,2.794,0.002,"tuned:learning_rate=0.1,max_depth=6"
+catboost,tree,0.289556,0.217048,0.237624,24,0.873418,0.537428,0.19757,1447,29,4.851,0.001,"tuned:depth=6,learning_rate=0.1"
+rbf_svm,other,0.113031,0.12591,0.118812,12,0.835942,0.535893,0.104931,1447,29,1.424,0.144,"tuned:model__C=10.0,model__gamma=scale;calibrated_on_tune_select"
+mlp,other,0.15617,0.199331,0.237624,24,0.86481,0.535893,0.136773,1447,29,5.328,0.001,"tuned:model__alpha=0.0001,model__hidden_layer_sizes=(64,);balanced_by_repeating_positives_x26"

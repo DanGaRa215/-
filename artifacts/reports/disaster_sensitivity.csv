@@ -1,0 +1,4 @@
+subset,samples,positives,positive_rate
+all,14254,569,0.0399186
+disaster,1371,58,0.0423049
+non_disaster,12883,511,0.0396647
