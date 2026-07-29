@@ -19,6 +19,8 @@ JR東日本 各駅の乗車人員 (HTML)
 ```bash
 python scripts/download_ridership.py            # 取得（低速・再開可能）
 python scripts/build_ridership_labels.py        # パネルとラベル
+# または外部CSVから:
+python scripts/build_ridership_labels.py --csv-root /path/to/passenger_by_year
 python scripts/build_geography.py               # 静的な地理特徴量
 python scripts/assign_municipality_history.py   # 国調時点の市区町村コード
 .venv/bin/python scripts/train_models.py        # 11候補の比較と pred.csv

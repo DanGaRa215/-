@@ -255,6 +255,61 @@ def load_passenger_records(
     return records, issues
 
 
+def load_passenger_records_from_csv(
+    csv_root: str | Path,
+) -> tuple[list[PassengerRecord], list[ParseIssue]]:
+    """Load pre-scraped annual CSV files (year.csv with station/total columns)."""
+    csv_root = Path(csv_root)
+    records: list[PassengerRecord] = []
+    issues: list[ParseIssue] = []
+    seen: set[tuple[int, str]] = set()
+    for csv_path in sorted(csv_root.glob("*.csv")):
+        if not csv_path.stem.isdigit():
+            continue
+        fiscal_year = int(csv_path.stem)
+        with csv_path.open(encoding="utf-8-sig", newline="") as source:
+            for row in csv.DictReader(source):
+                source_name = (row.get("station") or "").strip()
+                total = (row.get("total") or "").strip()
+                if not source_name or not total:
+                    continue
+                riders = parse_int(total)
+                if riders is None:
+                    issues.append(
+                        ParseIssue(
+                            fiscal_year=fiscal_year,
+                            source_file=str(csv_path),
+                            detail="invalid_total",
+                            context=f"{source_name}={total!r}",
+                        )
+                    )
+                    continue
+                normalized = normalize_station_name(source_name)
+                key = (fiscal_year, normalized)
+                if key in seen:
+                    issues.append(
+                        ParseIssue(
+                            fiscal_year=fiscal_year,
+                            source_file=str(csv_path),
+                            detail="duplicate_station",
+                            context=source_name,
+                        )
+                    )
+                    continue
+                seen.add(key)
+                records.append(
+                    PassengerRecord(
+                        fiscal_year=fiscal_year,
+                        source_name=source_name,
+                        riders=riders,
+                        page_type="station",
+                        source_file=str(csv_path),
+                        source_url=(row.get("source") or "").strip(),
+                    )
+                )
+    return records, issues
+
+
 def load_station_lookup(
     station_master: str | Path,
     aliases_path: str | Path,

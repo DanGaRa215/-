@@ -3,9 +3,54 @@ import unittest
 from station_collapse.population import (
     CENSUS_AVAILABLE_FROM,
     census_for_base_year,
+    code_in_force,
+    indicator_features,
     population_features,
     previous_census,
 )
+
+
+class MunicipalIndicatorTest(unittest.TestCase):
+    def _indicators(self):
+        return {
+            ("01111", 2004): {"primary_schools": 12.0, "hospitals": 3.0},
+            ("01111", 2008): {"primary_schools": 10.0, "hospitals": 2.0, "clinics": 20.0},
+            ("01111", 2009): {"establishments_census": 900.0},
+            ("01111", 2005): {"establishments_survey": 1000.0},
+        }
+
+    def test_uses_the_latest_year_that_was_already_published(self):
+        """Annual figures for year y appear during y+1, so t can see up to t-1."""
+        features = indicator_features(self._indicators(), {2000: "01111"}, 2009)
+        self.assertEqual(features["primary_schools"], 10.0)
+        self.assertEqual(features["primary_schools_missing"], 0.0)
+
+    def test_does_not_reach_forward_past_the_base_year(self):
+        features = indicator_features(self._indicators(), {2000: "01111"}, 2006)
+        self.assertEqual(features["primary_schools"], 12.0)
+
+    def test_absent_indicator_is_flagged_rather_than_read_as_zero(self):
+        features = indicator_features(self._indicators(), {2000: "01111"}, 2006)
+        self.assertEqual(features["junior_high_schools"], 0.0)
+        self.assertEqual(features["junior_high_schools_missing"], 1.0)
+
+    def test_a_stale_value_is_not_carried_forward_indefinitely(self):
+        sparse = {("01111", 1996): {"hospitals": 5.0}}
+        features = indicator_features(sparse, {1995: "01111"}, 2010, lookback=6)
+        self.assertEqual(features["hospitals_missing"], 1.0)
+
+    def test_the_two_establishment_series_are_merged(self):
+        survey = indicator_features(self._indicators(), {2000: "01111"}, 2006)
+        census = indicator_features(self._indicators(), {2000: "01111"}, 2010)
+        self.assertEqual(survey["establishments"], 1000.0)
+        self.assertEqual(census["establishments"], 900.0)
+
+    def test_code_in_force_takes_the_latest_snapshot_at_or_before_the_base_year(self):
+        codes = {1995: "01111", 2000: "01111", 2005: "01222", 2010: "01222"}
+        self.assertEqual(code_in_force(codes, 1999), "01111")
+        self.assertEqual(code_in_force(codes, 2004), "01111")
+        self.assertEqual(code_in_force(codes, 2007), "01222")
+        self.assertIsNone(code_in_force({2005: "01222"}, 1999))
 
 
 class CensusVintageTest(unittest.TestCase):

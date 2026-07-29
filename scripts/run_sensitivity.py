@@ -59,6 +59,7 @@ def main() -> None:
     )
     parser.add_argument("--geography", default="data/processed/station_geography.csv")
     parser.add_argument("--commuting", default="data/processed/municipality_commuting.csv")
+    parser.add_argument("--indicators", default="data/processed/municipality_indicators.csv")
     parser.add_argument("--audit-dir", default="artifacts/reports")
     args = parser.parse_args()
 
@@ -80,6 +81,7 @@ def main() -> None:
         args.municipality_history if Path(args.municipality_history).exists() else None,
         args.geography,
         args.commuting,
+        args.indicators,
     )
     columns = feature_columns(feature_rows)
     factories = candidate_factories()

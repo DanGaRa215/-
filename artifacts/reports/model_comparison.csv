@@ -1,0 +1,13 @@
+model,family,pr_auc,recall_at_100,hits_at_100,roc_auc,accuracy,early_pr_auc,early_samples,early_positives,fit_seconds,predict_seconds,notes
+trend_rule,baseline,0.173455,0.23,23,0.661116,0.517122,0.0815591,1441,29,0.000,0.000,
+logreg_l1,linear,0.253347,0.3,30,0.911677,0.538669,0.223957,1441,29,2.833,0.002,tuned:model__C=0.1
+logreg_l2,linear,0.251868,0.31,31,0.911224,0.538669,0.218862,1441,29,0.083,0.000,tuned:model__C=0.01
+logreg_elasticnet,linear,0.252442,0.3,30,0.911681,0.538669,0.223556,1441,29,8.902,0.001,"tuned:model__C=0.1,model__l1_ratio=0.8"
+random_forest,tree,0.235042,0.25,25,0.896543,0.537899,0.2075,1441,29,13.270,0.037,"tuned:max_features=sqrt,min_samples_leaf=2"
+extra_trees,tree,0.28127,0.33,33,0.908039,0.537899,0.220355,1441,29,2.207,0.315,tuned:min_samples_leaf=2
+hist_gradient_boosting,tree,0.216489,0.29,29,0.843501,0.533282,0.169754,1441,29,6.090,0.037,"tuned:learning_rate=0.1,max_leaf_nodes=31"
+lightgbm,tree,0.219163,0.25,25,0.858403,0.535591,0.14102,1441,29,5.379,0.021,"tuned:learning_rate=0.1,num_leaves=15"
+xgboost,tree,0.213118,0.25,25,0.836419,0.532513,0.17486,1441,29,2.310,0.003,"tuned:learning_rate=0.1,max_depth=6"
+catboost,tree,0.218468,0.23,23,0.86585,0.53636,0.178355,1441,29,4.095,0.001,"tuned:depth=6,learning_rate=0.1"
+rbf_svm,other,0.125894,0.12,12,0.836603,0.535591,0.104713,1441,29,1.161,0.138,"tuned:model__C=10.0,model__gamma=scale;calibrated_on_tune_select"
+mlp,other,0.133509,0.12,12,0.836311,0.534821,0.10142,1441,29,4.745,0.001,"tuned:model__alpha=0.0001,model__hidden_layer_sizes=(32, 16);balanced_by_repeating_positives_x26"

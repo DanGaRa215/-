@@ -58,6 +58,10 @@ def main() -> None:
         action="store_true",
         help="use the pages already on disk instead of waiting for the WAF",
     )
+    parser.add_argument(
+        "--csv-root",
+        help="build labels from pre-scraped annual CSV files instead of raw HTML",
+    )
     args = parser.parse_args()
 
     python = sys.executable
@@ -67,12 +71,15 @@ def main() -> None:
 
     log("PIPELINE START")
 
-    if not args.skip_download:
+    if not args.skip_download and not args.csv_root:
         # Blocks on the WAF probe until access returns, then crawls politely.
         if not run("download_ridership", [python, "scripts/download_ridership.py"]):
             return
 
-    if not run("build_labels", [python, "scripts/build_ridership_labels.py"]):
+    build_labels_cmd = [python, "scripts/build_ridership_labels.py"]
+    if args.csv_root:
+        build_labels_cmd.extend(["--csv-root", args.csv_root])
+    if not run("build_labels", build_labels_cmd):
         return
 
     labels = ROOT / "data" / "processed" / "labels.csv"

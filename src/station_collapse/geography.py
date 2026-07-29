@@ -88,6 +88,12 @@ def build_geography_features(station_master: str | Path) -> list[dict[str, Any]]
         rows.append(
             {
                 "station_id": station["station_id"],
+                # Station type, read off the lines that meet there. A Shinkansen
+                # stop is a different kind of place from a local halt even when
+                # its local ridership is small.
+                "is_shinkansen": float(
+                    any("新幹線" in line for line in station["lines"])
+                ),
                 # An isolated station with no same-line neighbour keeps a flag
                 # rather than a fabricated distance.
                 "next_station_m": 0.0 if neighbour is None else neighbour,

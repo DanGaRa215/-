@@ -114,7 +114,10 @@ def fetch_table(
         if isinstance(values, dict):
             values = [values]
         collected.extend(values)
-        next_position = inf.get("DATA_INF", {}).get("NEXT_KEY")
+        # NEXT_KEY lives in RESULT_INF, not DATA_INF. Reading the wrong one makes
+        # every response look like the last page and silently truncates at the
+        # 100k row limit.
+        next_position = inf.get("RESULT_INF", {}).get("NEXT_KEY")
         if not next_position:
             break
         start = int(next_position)
@@ -192,6 +195,78 @@ def population_features(
     if earlier and earlier.get("total", 0.0) > 0 and earlier_code == code:
         features["pop_change_rate"] = total / earlier["total"] - 1
         features["pop_change_rate_missing"] = 0.0
+    return features
+
+
+INDICATOR_KEYS = (
+    "primary_schools",
+    "junior_high_schools",
+    "hospitals",
+    "clinics",
+    "establishments",
+)
+# Annual figures for year y are compiled and published during y+1, so a base year
+# may only see up to y = t - 1.
+INDICATOR_PUBLICATION_LAG = 1
+
+
+def load_municipal_indicators(
+    path: str | Path,
+) -> dict[tuple[str, int], dict[str, float]]:
+    table: dict[tuple[str, int], dict[str, float]] = {}
+    with Path(path).open(encoding="utf-8-sig", newline="") as source:
+        for row in csv.DictReader(source):
+            key = (row["municipality_code"], int(row["year"]))
+            table.setdefault(key, {})[row["indicator"]] = float(row["value"])
+    return table
+
+
+def code_in_force(code_by_census: dict[int, str], base_year: int) -> str | None:
+    """The municipality the station sat in, as of the latest snapshot at or before t.
+
+    Boundaries are only known at census years, so a merger part-way through an
+    interval is picked up at the next snapshot rather than on its exact date.
+    """
+    usable = [year for year in code_by_census if year <= base_year]
+    return code_by_census[max(usable)] if usable else None
+
+
+def indicator_features(
+    indicators: dict[tuple[str, int], dict[str, float]],
+    code_by_census: dict[int, str],
+    base_year: int,
+    lookback: int = 6,
+) -> dict[str, float] | None:
+    """Facility and establishment counts as they stood at the base year.
+
+    Counts are taken from the most recent year the source actually surveyed, so a
+    figure is never carried forward more than `lookback` years.
+    """
+    code = code_in_force(code_by_census, base_year)
+    if code is None:
+        return None
+
+    latest = base_year - INDICATOR_PUBLICATION_LAG
+    features: dict[str, float] = {}
+    for field in INDICATOR_KEYS:
+        candidates = (
+            ("establishments_survey", "establishments_census")
+            if field == "establishments"
+            else (field,)
+        )
+        value = None
+        for year in range(latest, latest - lookback, -1):
+            bucket = indicators.get((code, year))
+            if not bucket:
+                continue
+            for candidate in candidates:
+                if candidate in bucket:
+                    value = bucket[candidate]
+                    break
+            if value is not None:
+                break
+        features[field] = 0.0 if value is None else value
+        features[f"{field}_missing"] = 1.0 if value is None else 0.0
     return features
 
 

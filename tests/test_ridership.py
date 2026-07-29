@@ -7,6 +7,7 @@ from station_collapse.ridership import (
     build_labels,
     build_panel,
     decode_html,
+    load_passenger_records_from_csv,
     parse_passenger_html,
     yearly_totals,
 )
@@ -123,6 +124,24 @@ class RidershipParserTest(unittest.TestCase):
         records, issues = parse_passenger_html(path, 2005)
         self.assertEqual([(r.source_name, r.riders) for r in records], [("鰺ケ沢", 1234)])
         self.assertEqual(issues, [])
+
+
+class CsvLoaderTest(unittest.TestCase):
+    def test_loads_annual_csv_files(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "2019.csv").write_text(
+                "year,rank,station,non_commuter,commuter,total,source\n"
+                "2019,1,新宿,1,2,3,https://example.test/2019.html\n"
+                "2019,2,東京,4,5,9,https://example.test/2019.html\n",
+                encoding="utf-8",
+            )
+            records, issues = load_passenger_records_from_csv(root)
+            self.assertEqual(
+                [(record.source_name, record.riders) for record in records],
+                [("新宿", 3), ("東京", 9)],
+            )
+            self.assertEqual(issues, [])
 
 
 class PanelAndLabelTest(unittest.TestCase):

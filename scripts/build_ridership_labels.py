@@ -14,6 +14,7 @@ from station_collapse.ridership import (  # noqa: E402
     build_labels,
     build_panel,
     load_passenger_records,
+    load_passenger_records_from_csv,
     sha256_file,
     write_csv,
     yearly_totals,
@@ -23,6 +24,10 @@ from station_collapse.ridership import (  # noqa: E402
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--raw-root", default="data/raw/jreast_passenger")
+    parser.add_argument(
+        "--csv-root",
+        help="use pre-scraped annual CSV files (YYYY.csv) instead of raw HTML",
+    )
     parser.add_argument("--station-master", default="data/processed/station_master.csv")
     parser.add_argument("--aliases", default="data/reference/station_name_aliases.csv")
     parser.add_argument(
@@ -34,9 +39,14 @@ def main() -> None:
     parser.add_argument("--audit-dir", default="artifacts/reports")
     args = parser.parse_args()
 
-    records, parse_issues = load_passenger_records(args.raw_root)
-    if not records:
-        raise SystemExit(f"no passenger HTML records found under {args.raw_root}")
+    if args.csv_root:
+        records, parse_issues = load_passenger_records_from_csv(args.csv_root)
+        if not records:
+            raise SystemExit(f"no passenger CSV records found under {args.csv_root}")
+    else:
+        records, parse_issues = load_passenger_records(args.raw_root)
+        if not records:
+            raise SystemExit(f"no passenger HTML records found under {args.raw_root}")
 
     output_dir = Path(args.output_dir)
     audit_dir = Path(args.audit_dir)

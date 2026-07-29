@@ -1,0 +1,210 @@
+{
+  "target": "y_collapse30",
+  "early_detection_band": 0.05,
+  "feature_columns": [
+    "change_rate_3y",
+    "clinics",
+    "clinics_missing",
+    "commute_out_pref_ratio",
+    "commute_out_ratio",
+    "commuting_missing",
+    "day_night_ratio",
+    "decline_streak",
+    "distance_to_centre_km",
+    "distance_to_tokyo_km",
+    "establishments",
+    "establishments_missing",
+    "hospitals",
+    "hospitals_missing",
+    "is_shinkansen",
+    "junior_high_schools",
+    "junior_high_schools_missing",
+    "line_count",
+    "next_station_m",
+    "next_station_missing",
+    "pop_change_rate",
+    "pop_change_rate_missing",
+    "pop_elderly_ratio",
+    "pop_missing",
+    "pop_total",
+    "pop_working_ratio",
+    "pop_young_ratio",
+    "primary_schools",
+    "primary_schools_missing",
+    "riders_cv3",
+    "riders_mean3",
+    "riders_t",
+    "riders_trend3",
+    "share_change_3y",
+    "share_t",
+    "share_trend3"
+  ],
+  "split_sizes": {
+    "train": {
+      "samples": 6735,
+      "positives": 250
+    },
+    "tune_search": {
+      "samples": 891,
+      "positives": 28
+    },
+    "tune_select": {
+      "samples": 886,
+      "positives": 27
+    },
+    "eval": {
+      "samples": 2599,
+      "positives": 100
+    }
+  },
+  "feature_rows_skipped": 5557,
+  "missing_libraries": [],
+  "hyperparameters": {
+    "logreg_l1": {
+      "params": {
+        "model__C": 0.1
+      },
+      "tune_search_pr_auc": 0.2800578484610326
+    },
+    "logreg_l2": {
+      "params": {
+        "model__C": 0.01
+      },
+      "tune_search_pr_auc": 0.28032920349655144
+    },
+    "logreg_elasticnet": {
+      "params": {
+        "model__C": 0.1,
+        "model__l1_ratio": 0.8
+      },
+      "tune_search_pr_auc": 0.28099700946432316
+    },
+    "random_forest": {
+      "params": {
+        "min_samples_leaf": 2,
+        "max_features": "sqrt"
+      },
+      "tune_search_pr_auc": 0.46690522101409615
+    },
+    "extra_trees": {
+      "params": {
+        "min_samples_leaf": 2
+      },
+      "tune_search_pr_auc": 0.4541468179602085
+    },
+    "hist_gradient_boosting": {
+      "params": {
+        "learning_rate": 0.1,
+        "max_leaf_nodes": 31
+      },
+      "tune_search_pr_auc": 0.4677689461349526
+    },
+    "lightgbm": {
+      "params": {
+        "learning_rate": 0.1,
+        "num_leaves": 15
+      },
+      "tune_search_pr_auc": 0.5342640379595347
+    },
+    "xgboost": {
+      "params": {
+        "learning_rate": 0.1,
+        "max_depth": 6
+      },
+      "tune_search_pr_auc": 0.5075020630148673
+    },
+    "catboost": {
+      "params": {
+        "learning_rate": 0.1,
+        "depth": 6
+      },
+      "tune_search_pr_auc": 0.5395147833309151
+    },
+    "rbf_svm": {
+      "params": {
+        "model__C": 10.0,
+        "model__gamma": "scale"
+      },
+      "tune_search_pr_auc": 0.17830042764970597
+    },
+    "mlp": {
+      "params": {
+        "model__hidden_layer_sizes": [
+          32,
+          16
+        ],
+        "model__alpha": 0.0001
+      },
+      "tune_search_pr_auc": 0.2498268258911599
+    }
+  },
+  "main_table": {
+    "model0_trend_rule": {
+      "name": "trend_rule",
+      "family": "baseline",
+      "pr_auc": 0.1734550081384519,
+      "recall_at_k": 0.23,
+      "hits_at_k": 23,
+      "roc_auc": 0.6611164465786314,
+      "accuracy": 0.517121969988457,
+      "fit_seconds": 0.0,
+      "predict_seconds": 2.7542002499103546e-05,
+      "early_pr_auc": 0.08155914403632779,
+      "early_positives": 29,
+      "early_samples": 1441,
+      "notes": []
+    },
+    "model1_best_linear": {
+      "name": "logreg_l1",
+      "family": "linear",
+      "pr_auc": 0.25334667825631024,
+      "recall_at_k": 0.3,
+      "hits_at_k": 30,
+      "roc_auc": 0.9116766706682673,
+      "accuracy": 0.5386687187379762,
+      "fit_seconds": 2.833296541997697,
+      "predict_seconds": 0.001962625014130026,
+      "early_pr_auc": 0.22395701293124573,
+      "early_positives": 29,
+      "early_samples": 1441,
+      "notes": [
+        "tuned:model__C=0.1"
+      ]
+    },
+    "model2_best_tree": {
+      "name": "extra_trees",
+      "family": "tree",
+      "pr_auc": 0.28127041107636114,
+      "recall_at_k": 0.33,
+      "hits_at_k": 33,
+      "roc_auc": 0.9080392156862744,
+      "accuracy": 0.5378991919969219,
+      "fit_seconds": 2.207196165982168,
+      "predict_seconds": 0.31525337501079775,
+      "early_pr_auc": 0.22035468163912625,
+      "early_positives": 29,
+      "early_samples": 1441,
+      "notes": [
+        "tuned:min_samples_leaf=2"
+      ]
+    },
+    "model3_best_other": {
+      "name": "mlp",
+      "family": "other",
+      "pr_auc": 0.1335093255225158,
+      "recall_at_k": 0.12,
+      "hits_at_k": 12,
+      "roc_auc": 0.836310524209684,
+      "accuracy": 0.5348210850327049,
+      "fit_seconds": 4.745417833997635,
+      "predict_seconds": 0.0005348330014385283,
+      "early_pr_auc": 0.10141970852348514,
+      "early_positives": 29,
+      "early_samples": 1441,
+      "notes": [
+        "tuned:model__alpha=0.0001,model__hidden_layer_sizes=(32, 16)",
+        "balanced_by_repeating_positives_x26"
+      ]
+    }
+  }
+}

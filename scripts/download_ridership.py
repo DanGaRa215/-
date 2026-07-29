@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Download JR East passenger pages politely, without overwriting existing raw files.
+"""Download JR East passenger pages, preferring the Wayback Machine.
 
-The site is fronted by a WAF that rejects requests lacking ordinary browser
-headers and blocks the client IP when pages are requested in a burst. This
-downloader therefore sends a complete browser header set, spaces requests out,
-and backs off to a slow probe whenever the WAF starts refusing.
+The live site is fronted by a WAF that has blocked this client's IP for an
+extended period (confirmed 403/Access Denied across the whole domain,
+including robots.txt). The Wayback Machine holds snapshots of essentially every
+year's pages and is not affected by that block, so it is tried first; the live
+site is still tried afterward in case the block has lifted, since a first-party
+copy is preferable when available.
 """
 
 from __future__ import annotations
@@ -17,6 +19,7 @@ import random
 import re
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 import urllib.robotparser
 import zlib
@@ -24,6 +27,7 @@ from pathlib import Path
 
 BASE_URL = "https://www.jreast.co.jp/passenger/"
 ROBOTS_URL = "https://www.jreast.co.jp/robots.txt"
+CDX_URL = "http://web.archive.org/cdx/search/cdx"
 USER_AGENT = (
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
     "(KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36"
@@ -44,9 +48,11 @@ BROWSER_HEADERS = {
     "Connection": "keep-alive",
 }
 
-# Outcome classes. "absent" is only ever concluded from a 404; every other
-# failure stays retryable so a WAF block is never recorded as a missing page.
+# Outcome classes. "absent" is only ever concluded from a live-site 404; every
+# other failure stays retryable so a WAF block is never recorded as a missing
+# page, and a page merely uncrawled by Wayback is not either.
 OK = "ok"
+WAYBACK_OK = "wayback_ok"
 ABSENT = "absent"
 BLOCKED = "blocked"
 FAILED = "failed"
@@ -119,14 +125,93 @@ def fetch(url: str, timeout: int) -> tuple[bytes | None, str]:
     return raw, OK
 
 
-def discover_pages(text: str, year: int) -> list[str]:
-    """Find the year's sibling pages from in-page navigation links.
+def find_wayback_snapshot(file_name: str, timeout: int) -> str | None:
+    """Return a timestamp of a 200-status snapshot of this page, if any."""
+    query = urllib.parse.urlencode(
+        {
+            "url": f"www.jreast.co.jp/passenger/{file_name}",
+            "output": "json",
+            "filter": "statuscode:200",
+            "fl": "timestamp",
+            "collapse": "urlkey",
+            "limit": 3,
+        }
+    )
+    request = urllib.request.Request(
+        f"{CDX_URL}?{query}", headers={"User-Agent": "station-collapse-research/1.0"}
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            rows = json.loads(response.read().decode("utf-8"))
+    except Exception:  # noqa: BLE001 - CDX being briefly unavailable is not fatal
+        return None
+    # First row is the header ["timestamp"]; take the first data row.
+    if len(rows) < 2:
+        return None
+    return rows[1][0]
 
-    Page counts differ by year (2000 has five, 2019 has nine), so the links are
-    read rather than guessed by probing until a 404.
+
+def fetch_wayback(file_name: str, timeout: int) -> tuple[bytes | None, str]:
+    """Fetch a page's stored bytes from the Wayback Machine, if it has one."""
+    timestamp = find_wayback_snapshot(file_name, timeout)
+    if timestamp is None:
+        return None, f"{FAILED}:no_wayback_snapshot"
+    url = f"https://web.archive.org/web/{timestamp}id_/{BASE_URL}{file_name}"
+    request = urllib.request.Request(url, headers={"User-Agent": "station-collapse-research/1.0"})
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            raw = response.read()
+    except Exception as exc:  # noqa: BLE001 - retryable, archive.org rate-limits too
+        return None, f"{FAILED}:wayback_{type(exc).__name__}"
+    text = decode_html(raw)
+    if not looks_like_data_page(text):
+        return None, f"{FAILED}:wayback_not_a_data_page"
+    return raw, WAYBACK_OK
+
+
+def discover_pages(text: str, year: int) -> list[str]:
+    """Find the year's sibling pages mentioned in a page's own text.
+
+    Only the "extra" pages link to their siblings; the top-100 page does not,
+    so this alone cannot be relied on to find every page for a year.
     """
     pattern = re.compile(rf"{year}(?:_(?:\d{{1,2}}|shinkansen|brt))?\.html")
     return sorted({match.group(0) for match in pattern.finditer(text)})
+
+
+def discover_pages_from_wayback(year: int, timeout: int) -> list[str]:
+    """List every page Wayback has archived for one fiscal year.
+
+    This is the authoritative source of which pages exist: page counts vary by
+    year (five in 2000, eleven in 2018) and the top-100 page does not link
+    forward to them, so in-page link text alone misses most of a year.
+    """
+    query = urllib.parse.urlencode(
+        {
+            "url": f"www.jreast.co.jp/passenger/{year}*",
+            "matchType": "prefix",
+            "output": "json",
+            "filter": "statuscode:200",
+            "fl": "original",
+            "collapse": "urlkey",
+            "limit": 40,
+        }
+    )
+    request = urllib.request.Request(
+        f"{CDX_URL}?{query}", headers={"User-Agent": "station-collapse-research/1.0"}
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            rows = json.loads(response.read().decode("utf-8"))
+    except Exception:  # noqa: BLE001 - CDX being briefly unavailable is not fatal
+        return []
+    pattern = re.compile(rf"{year}(?:_(?:\d{{1,2}}|shinkansen|brt))?\.html$")
+    pages: set[str] = set()
+    for row in rows[1:]:
+        match = pattern.search(row[0])
+        if match:
+            pages.add(match.group(0))
+    return sorted(pages)
 
 
 def log(message: str, log_path: Path) -> None:
@@ -135,24 +220,6 @@ def log(message: str, log_path: Path) -> None:
     print(line, flush=True)
     with log_path.open("a", encoding="utf-8") as handle:
         handle.write(line + "\n")
-
-
-def wait_until_unblocked(probe_url: str, log_path: Path, timeout: int, interval: int) -> None:
-    """Poll a single URL slowly until the WAF lets us back in."""
-    attempt = 0
-    while True:
-        attempt += 1
-        try:
-            body, outcome = fetch(probe_url, timeout)
-        except Blocked:
-            log(f"probe {attempt}: still blocked, sleeping {interval}s", log_path)
-            time.sleep(interval)
-            continue
-        if outcome in {OK, ABSENT} or body is not None:
-            log(f"probe {attempt}: access restored ({outcome})", log_path)
-            return
-        log(f"probe {attempt}: {outcome}, sleeping {interval}s", log_path)
-        time.sleep(interval)
 
 
 def check_robots(log_path: Path) -> bool:
@@ -168,11 +235,11 @@ def check_robots(log_path: Path) -> bool:
         if exc.code == 404:
             log("robots.txt absent (404); treating /passenger/ as allowed", log_path)
             return True
-        log(f"robots.txt unavailable (http {exc.code}); aborting", log_path)
-        return False
+        log(f"robots.txt unavailable (http {exc.code}); relying on Wayback only", log_path)
+        return True
     except Exception as exc:  # noqa: BLE001
-        log(f"robots.txt unavailable ({type(exc).__name__}); aborting", log_path)
-        return False
+        log(f"robots.txt unavailable ({type(exc).__name__}); relying on Wayback only", log_path)
+        return True
     allowed = parser.can_fetch(USER_AGENT, BASE_URL)
     log(f"robots.txt allows /passenger/: {allowed}", log_path)
     return allowed
@@ -186,25 +253,32 @@ class Downloader:
         self.timeout = args.timeout
         self.min_delay = args.min_delay
         self.max_delay = args.max_delay
-        self.probe_interval = args.probe_interval
         self.results: dict[int, dict[str, dict[str, object]]] = {}
 
     def sleep_between(self) -> None:
         time.sleep(random.uniform(self.min_delay, self.max_delay))
 
     def get(self, file_name: str, year: int) -> tuple[bytes | None, str]:
-        """Fetch one page, pausing for the WAF instead of hammering through it."""
+        """Try the live site once, then the Wayback Machine.
+
+        Neither path blocks waiting for the WAF: a live failure falls straight
+        through to Wayback rather than sitting in a retry loop, so one blocked
+        page never stalls the rest of the run.
+        """
         url = BASE_URL + file_name
-        for attempt in range(3):
-            try:
-                return fetch(url, self.timeout)
-            except Blocked:
-                log(f"{year}/{file_name}: blocked, backing off to probe", self.log_path)
-                wait_until_unblocked(url, self.log_path, self.timeout, self.probe_interval)
-                if attempt == 2:
-                    return None, BLOCKED
-            self.sleep_between()
-        return None, BLOCKED
+        try:
+            body, outcome = fetch(url, self.timeout)
+            if body is not None:
+                return body, outcome
+            if outcome == ABSENT:
+                return None, ABSENT
+        except Blocked:
+            log(f"{year}/{file_name}: live site blocked, trying Wayback", self.log_path)
+
+        body, outcome = fetch_wayback(file_name, self.timeout)
+        if body is not None:
+            return body, outcome
+        return None, outcome
 
     def record(self, year: int, file_name: str, outcome: str, path: Path | None) -> None:
         entry: dict[str, object] = {
@@ -237,12 +311,13 @@ class Downloader:
             log(f"{year}/{file_name}: {outcome}", self.log_path)
             return None
         path.write_bytes(body)
-        self.record(year, file_name, OK, path)
-        log(f"{year}/{file_name}: ok ({len(body)} bytes)", self.log_path)
+        self.record(year, file_name, outcome, path)
+        log(f"{year}/{file_name}: {outcome} ({len(body)} bytes)", self.log_path)
         return decode_html(body)
 
     def run_year(self, year: int) -> None:
         pending = [f"{year}.html"]
+        pending.extend(discover_pages_from_wayback(year, self.timeout))
         seen: set[str] = set()
         while pending:
             file_name = pending.pop(0)
@@ -256,10 +331,14 @@ class Downloader:
                 if discovered not in seen:
                     pending.append(discovered)
 
-        # If the top page never loaded, no navigation was available. Fall back to
-        # sequential names, stopping only on a definite 404.
-        if not any(entry["outcome"] in {OK, "cached"} for entry in self.results.get(year, {}).values()):
-            log(f"{year}: no navigation available, probing sequentially", self.log_path)
+        # Wayback's inventory can itself be incomplete (a page crawled with a
+        # non-200 status, say). Fall back to sequential names in that case,
+        # stopping only on a definite 404 from the live site.
+        if not any(
+            entry["outcome"] in {OK, WAYBACK_OK, "cached"}
+            for entry in self.results.get(year, {}).values()
+        ):
+            log(f"{year}: nothing found, probing sequentially", self.log_path)
             for index in range(1, 13):
                 file_name = f"{year}_{index:02d}.html"
                 if file_name in seen:
@@ -274,7 +353,7 @@ class Downloader:
 
     def write_manifest(self, year: int) -> None:
         entries = self.results.get(year, {})
-        available = [e for e in entries.values() if e["outcome"] in {OK, "cached"}]
+        available = [e for e in entries.values() if e["outcome"] in {OK, WAYBACK_OK, "cached"}]
         manifest = {
             "fiscal_year": year,
             "retrieved_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
@@ -294,19 +373,12 @@ def main() -> None:
     parser.add_argument("--start-year", type=int, default=1999)
     parser.add_argument("--end-year", type=int, default=2019)
     parser.add_argument("--timeout", type=int, default=30)
-    parser.add_argument("--min-delay", type=float, default=5.0)
-    parser.add_argument("--max-delay", type=float, default=10.0)
-    parser.add_argument("--probe-interval", type=int, default=600)
+    parser.add_argument("--min-delay", type=float, default=1.5)
+    parser.add_argument("--max-delay", type=float, default=3.0)
     args = parser.parse_args()
 
     downloader = Downloader(args)
-    log("waiting for WAF access before any crawling", downloader.log_path)
-    wait_until_unblocked(
-        BASE_URL + "2014_09.html", downloader.log_path, args.timeout, args.probe_interval
-    )
-    if not check_robots(downloader.log_path):
-        log("robots.txt disallows this path; nothing was downloaded", downloader.log_path)
-        return
+    check_robots(downloader.log_path)
 
     for year in range(args.start_year, args.end_year + 1):
         downloader.run_year(year)

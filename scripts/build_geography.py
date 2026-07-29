@@ -25,6 +25,7 @@ def main() -> None:
         [
             {
                 "station_id": row["station_id"],
+                "is_shinkansen": int(row["is_shinkansen"]),
                 "next_station_m": f"{row['next_station_m']:.1f}",
                 "next_station_missing": int(row["next_station_missing"]),
                 "distance_to_centre_km": f"{row['distance_to_centre_km']:.3f}",
@@ -33,7 +34,7 @@ def main() -> None:
             for row in rows
         ],
         [
-            "station_id", "next_station_m", "next_station_missing",
+            "station_id", "is_shinkansen", "next_station_m", "next_station_missing",
             "distance_to_centre_km", "distance_to_tokyo_km",
         ],
     )

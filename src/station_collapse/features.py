@@ -145,6 +145,17 @@ POPULATION_ABSENT = {key: 0.0 for key in POPULATION_KEYS} | {"pop_missing": 1.0}
 COMMUTING_KEYS = ("day_night_ratio", "commute_out_ratio", "commute_out_pref_ratio")
 COMMUTING_ABSENT = {key: 0.0 for key in COMMUTING_KEYS} | {"commuting_missing": 1.0}
 
+INDICATOR_KEYS = (
+    "primary_schools",
+    "junior_high_schools",
+    "hospitals",
+    "clinics",
+    "establishments",
+)
+INDICATOR_ABSENT = {key: 0.0 for key in INDICATOR_KEYS} | {
+    f"{key}_missing": 1.0 for key in INDICATOR_KEYS
+}
+
 
 def build_feature_rows(
     panel_path: str | Path,
@@ -155,6 +166,7 @@ def build_feature_rows(
     municipality_history_path: str | Path | None = None,
     geography_path: str | Path | None = None,
     commuting_path: str | Path | None = None,
+    indicators_path: str | Path | None = None,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """Build one feature row per station and base year that has enough history."""
     series = load_panel(panel_path)
@@ -185,6 +197,12 @@ def build_feature_rows(
         from station_collapse.population import load_municipality_commuting
 
         commuting = load_municipality_commuting(commuting_path)
+
+    indicators: dict | None = None
+    if indicators_path and Path(indicators_path).exists() and history is not None:
+        from station_collapse.population import load_municipal_indicators
+
+        indicators = load_municipal_indicators(indicators_path)
 
     rows: list[dict[str, Any]] = []
     skipped: list[dict[str, Any]] = []
@@ -243,6 +261,14 @@ def build_feature_rows(
                 else:
                     row.update({key: flows[key] for key in COMMUTING_KEYS})
                     row["commuting_missing"] = 0.0
+
+            if indicators is not None and history is not None:
+                from station_collapse.population import indicator_features
+
+                counts = indicator_features(
+                    indicators, history.get(station_id, {}), base_year
+                )
+                row.update(INDICATOR_ABSENT if counts is None else counts)
             rows.append(row)
 
     for row in rows:
