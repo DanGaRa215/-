@@ -17,19 +17,22 @@
   <div class="copy-col">
     <p class="model-copy-text">
       11種類を探索し、<strong>4枠で手法を比較</strong>した。
-      右の図は<strong>評価期間（2012〜2014年）</strong>の PR-AUC（14,254 件）。
     </p>
     <p class="model-copy-text">
-      <span class="highlight">採用は M1（0.2545）</span>。
-      4枠のなかで評価期間の PR-AUC が最も高い。
+      採用の決め手は精度ではなく<span class="highlight">解釈可能性</span>。
+      本研究の問いは「人口や立地に、利用者数だけでは分からない情報があるか」であり、
+      <strong>どの要因が、どちら向きに効くか</strong>を示す必要がある。
     </p>
     <p class="model-copy-text">
-      M2（勾配ブースティング木、0.2224）など木構造モデルも比較したが、
-      以降の分析（係数・2軸散布図）は<strong>すべて M1 の予測値</strong>を使う。
+      M1（Elastic Net ロジスティック回帰）は係数に符号があり「人口が減る町ほど崩壊しやすい」と言える。
+      M2（勾配ブースティング木）など木構造モデルは重要度の大きさのみで向きが出ない。
+      よって<strong>M1 を採用</strong>し、以降の分析（係数・2軸散布図）はすべて M1 の予測値を使う。
     </p>
     <p class="model-copy-text fade" data-stepgroup="1" style="animation-play-state:paused">
-      早期検知（乗車人員がほとんど変わらない 1,447 件）でも M1 は 0.2236 と最良。
-      単純ルールを大きく上回り、人口・立地の特徴が効く可能性を示す。
+      採用を決めたうえで<strong>評価期間（2012〜2014年・2,605 件）</strong>で測ると、
+      4手法は 0.1721〜0.2545 の範囲で大きな差はない。
+      早期検知（乗車人員がほとんど変わらない 1,447 件）でも M1 は 0.2236 で、
+      単純ルール（0.0815）を大きく上回る。
     </p>
     <div class="model-adopt-box in" style="--d:.18s">
       <span class="define-label">採用モデル</span>
@@ -38,6 +41,10 @@
   </div>
   <div class="model-chart-side">
     <img class="figure" src="../assets/model_comparison_main.png" alt="代表4手法のPR-AUC比較">
+    <p class="model-metric-note in" style="--d:.22s">
+      <strong>PR-AUC</strong>（Precision-Recall 曲線下面積）…
+      崩壊は全体の約4%と少ないため、見逃しにくく当てられるかを比較する指標。高いほど良い。
+    </p>
   </div>
 </div>
 

@@ -515,10 +515,10 @@ def scene_08(report: dict, label_count: int) -> str:
     main = report["main_table"]
     m2_name = _slot_model_label(report, "model2_best_tree")
     m1_name = _slot_model_label(report, "model1_best_linear")
-    m1_eval = float(main["model1_best_linear"]["pr_auc"])
-    m2_eval = float(main["model2_best_tree"]["pr_auc"])
     m1_early = float(main["model1_best_linear"]["early_pr_auc"])
     early_samples = int(main["model1_best_linear"]["early_samples"])
+    eval_samples = int(report["split_sizes"]["eval"]["samples"])
+    spread = [float(main[slot]["pr_auc"]) for slot in main if main[slot]]
     body = f"""
 <header class="slide-header compact">
   <div class="slide-section section-prediction in">予測</div>
@@ -529,19 +529,22 @@ def scene_08(report: dict, label_count: int) -> str:
   <div class="copy-col">
     <p class="model-copy-text">
       11種類を探索し、<strong>4枠で手法を比較</strong>した。
-      右の図は<strong>評価期間（2012〜2014年）</strong>の PR-AUC（{label_count:,} 件）。
     </p>
     <p class="model-copy-text">
-      <span class="highlight">採用は M1（{_fmt(m1_eval)}）</span>。
-      4枠のなかで評価期間の PR-AUC が最も高い。
+      採用の決め手は精度ではなく<span class="highlight">解釈可能性</span>。
+      本研究の問いは「人口や立地に、利用者数だけでは分からない情報があるか」であり、
+      <strong>どの要因が、どちら向きに効くか</strong>を示す必要がある。
     </p>
     <p class="model-copy-text">
-      M2（{escape(m2_name)}、{_fmt(m2_eval)}）など木構造モデルも比較したが、
-      以降の分析（係数・2軸散布図）は<strong>すべて M1 の予測値</strong>を使う。
+      M1（{escape(m1_name)}）は係数に符号があり「人口が減る町ほど崩壊しやすい」と言える。
+      M2（{escape(m2_name)}）など木構造モデルは重要度の大きさのみで向きが出ない。
+      よって<strong>M1 を採用</strong>し、以降の分析（係数・2軸散布図）はすべて M1 の予測値を使う。
     </p>
     <p class="model-copy-text fade" data-stepgroup="1" style="animation-play-state:paused">
-      早期検知（乗車人員がほとんど変わらない {early_samples:,} 件）でも M1 は {_fmt(m1_early)} と最良。
-      単純ルールを大きく上回り、人口・立地の特徴が効く可能性を示す。
+      採用を決めたうえで<strong>評価期間（2012〜2014年・{eval_samples:,} 件）</strong>で測ると、
+      4手法は {_fmt(min(spread))}〜{_fmt(max(spread))} の範囲で大きな差はない。
+      早期検知（乗車人員がほとんど変わらない {early_samples:,} 件）でも M1 は {_fmt(m1_early)} で、
+      単純ルール（{_fmt(float(main["model0_trend_rule"]["early_pr_auc"]))}）を大きく上回る。
     </p>
     <div class="model-adopt-box in" style="--d:.18s">
       <span class="define-label">採用モデル</span>
@@ -550,6 +553,10 @@ def scene_08(report: dict, label_count: int) -> str:
   </div>
   <div class="model-chart-side">
     <img class="figure" src="../assets/model_comparison_main.png" alt="代表4手法のPR-AUC比較">
+    <p class="model-metric-note in" style="--d:.22s">
+      <strong>PR-AUC</strong>（Precision-Recall 曲線下面積）…
+      崩壊は全体の約4%と少ないため、見逃しにくく当てられるかを比較する指標。高いほど良い。
+    </p>
   </div>
 </div>
 """
@@ -709,24 +716,35 @@ def generate_main_model_chart(report: dict, output: Path) -> bool:
     except ImportError:
         return False
 
+    for name in ("Hiragino Sans", "Yu Gothic", "Meiryo", "IPAexGothic"):
+        if name in {font.name for font in matplotlib.font_manager.fontManager.ttflist}:
+            matplotlib.rcParams["font.family"] = name
+            break
+
+    # The adopted model is marked, but not coloured as a "winner": adoption was
+    # decided on interpretability before these scores were measured, and a
+    # highlight on the tallest bar would tell the audience the opposite.
+    adopted_slot = "model1_best_linear"
     main = report["main_table"]
-    entries = [
-        (_slot_chart_label(report, slot), float(main[slot]["pr_auc"]), color)
-        for slot, color in (
-            ("model0_trend_rule", "#e85d04"),
-            ("model1_best_linear", "#c44d00"),
-            ("model2_best_tree", "#7a8fa8"),
-            ("model3_best_other", "#7a8fa8"),
-        )
+    slots = (
+        "model0_trend_rule",
+        "model1_best_linear",
+        "model2_best_tree",
+        "model3_best_other",
+    )
+    # "採用" rides on the axis label rather than beside the bar, so it cannot be
+    # mistaken for a callout on the tallest value.
+    labels = [
+        _slot_chart_label(report, slot) + ("\n（採用）" if slot == adopted_slot else "")
+        for slot in slots
     ]
-    labels = [label for label, _, _ in entries]
-    values = [value for _, value, _ in entries]
-    colors = [color for _, _, color in entries]
+    values = [float(main[slot]["pr_auc"]) for slot in slots]
+    colors = ["#4a6a8a" if slot == adopted_slot else "#9aa8b8" for slot in slots]
 
     figure, axis = plt.subplots(figsize=(7.2, 4.4))
     bars = axis.barh(labels, values, color=colors, height=0.62)
-    axis.set_xlabel("PR-AUC (eval 2012-2014)", fontsize=12)
-    axis.set_xlim(0, max(values) * 1.22)
+    axis.set_xlabel("PR-AUC（採用後に測定した評価期間 2012〜2014）", fontsize=11)
+    axis.set_xlim(0, max(values) * 1.18)
     axis.invert_yaxis()
     for bar, value in zip(bars, values):
         axis.text(
@@ -735,7 +753,6 @@ def generate_main_model_chart(report: dict, output: Path) -> bool:
             f"{value:.4f}",
             va="center",
             fontsize=11,
-            fontweight="bold" if value == max(values) else "normal",
         )
     axis.spines[["top", "right"]].set_visible(False)
     figure.tight_layout()

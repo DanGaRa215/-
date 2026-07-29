@@ -866,10 +866,24 @@ table.data tr:last-child td {
 }
 
 .slide-body.model-compare-slide .model-chart-side .figure {
-  max-height: 660px;
+  max-height: 620px;
   width: 100%;
   object-fit: contain;
   display: block;
+}
+
+.slide-body.model-compare-slide .model-metric-note {
+  margin: 12px 0 0;
+  padding: 0 4px;
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+.slide-body.model-compare-slide .model-metric-note strong {
+  color: var(--accent-deep);
+  font-weight: 700;
 }
 
 .model-adopt-box {
