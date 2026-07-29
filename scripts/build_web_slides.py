@@ -458,8 +458,9 @@ def scene_06() -> str:
       <thead><tr><th>データ</th><th>用途</th><th>出典</th></tr></thead>
       <tbody>
         <tr><td>乗車人員</td><td>教師ラベル・利用特徴量</td><td>JR東日本</td></tr>
-        <tr><td>駅マスタ</td><td>空間結合の起点</td><td>オープンデータ</td></tr>
-        <tr><td>国勢調査・通勤</td><td>人口特徴量</td><td>e-Stat</td></tr>
+        <tr><td>駅マスタ</td><td>空間結合の起点</td><td>国土数値情報 N02</td></tr>
+        <tr><td>国勢調査・通勤</td><td>人口・年齢構成・通勤流動</td><td>e-Stat</td></tr>
+        <tr><td>学校・医療・事業所</td><td>地域の施設特徴量</td><td>e-Stat 社会・人口統計体系</td></tr>
       </tbody>
     </table>
   </div>
@@ -468,9 +469,9 @@ def scene_06() -> str:
     <table class="data compact">
       <thead><tr><th>データ</th><th>用途</th><th>出典</th></tr></thead>
       <tbody>
-        <tr><td>避難所・病院・行政施設</td><td>防災・生活アクセス</td><td>国土地理院 等</td></tr>
+        <tr><td>避難所・病院・行政施設</td><td>防災・生活アクセス</td><td>国土地理院／厚労省／国土数値情報</td></tr>
         <tr><td>道路・危険区域・港湾</td><td>防災・物流</td><td>国土数値情報</td></tr>
-        <tr><td>貨物駅・時刻表</td><td>物流接続</td><td>JR貨物 等</td></tr>
+        <tr><td>貨物駅・時刻表</td><td>物流接続</td><td>国土数値情報／JR貨物</td></tr>
       </tbody>
     </table>
   </div>
@@ -500,7 +501,8 @@ def scene_07(label_count: int, positive_rate: float) -> str:
   <ul class="bullets collapse-bullets fade" data-stepgroup="1" style="animation-play-state:paused">
     <li>基準年度 <strong>2000〜2014</strong>（各年の乗車人員を使用）</li>
     <li>6年間に欠測があれば除外（<span class="highlight">0埋めしない</span>）</li>
-    <li>学習ラベル <strong>{label_count:,} 件</strong>（崩壊 {positive_rate:.1%}）</li>
+    <li>教師ラベル <strong>{label_count:,} 件</strong>＝駅×基準年度（崩壊 {positive_rate:.1%}）</li>
+    <li>基準年度で 学習／調整／評価 に分割（ランダム分割はしない）</li>
   </ul>
   <div class="collapse-define fade" data-stepgroup="1" style="animation-play-state:paused">
     <span class="define-label">利用崩壊とは</span>
@@ -515,10 +517,10 @@ def scene_08(report: dict, label_count: int) -> str:
     main = report["main_table"]
     m2_name = _slot_model_label(report, "model2_best_tree")
     m1_name = _slot_model_label(report, "model1_best_linear")
-    m1_eval = float(main["model1_best_linear"]["pr_auc"])
-    m2_eval = float(main["model2_best_tree"]["pr_auc"])
     m1_early = float(main["model1_best_linear"]["early_pr_auc"])
     early_samples = int(main["model1_best_linear"]["early_samples"])
+    eval_samples = int(report["split_sizes"]["eval"]["samples"])
+    spread = [float(main[slot]["pr_auc"]) for slot in main if main[slot]]
     body = f"""
 <header class="slide-header compact">
   <div class="slide-section section-prediction in">予測</div>
@@ -529,27 +531,38 @@ def scene_08(report: dict, label_count: int) -> str:
   <div class="copy-col">
     <p class="model-copy-text">
       11種類を探索し、<strong>4枠で手法を比較</strong>した。
-      右の図は<strong>評価期間（2012〜2014年）</strong>の PR-AUC（{label_count:,} 件）。
     </p>
     <p class="model-copy-text">
-      <span class="highlight">採用は M1（{_fmt(m1_eval)}）</span>。
-      4枠のなかで評価期間の PR-AUC が最も高い。
+      採用の決め手は精度ではなく<span class="highlight">解釈可能性</span>。
+      本研究の問いは「人口や立地に、利用者数だけでは分からない情報があるか」であり、
+      <strong>どの要因が、どちら向きに効くか</strong>を示す必要がある。
     </p>
     <p class="model-copy-text">
-      M2（{escape(m2_name)}、{_fmt(m2_eval)}）など木構造モデルも比較したが、
-      以降の分析（係数・2軸散布図）は<strong>すべて M1 の予測値</strong>を使う。
+      M1（{escape(m1_name)}）は係数に符号があり「人口が減る町ほど崩壊しやすい」と言える。
+      M2（{escape(m2_name)}）など木構造モデルは重要度の大きさのみで向きが出ない。
+      よって<strong>M1 を採用</strong>し、以降の分析（係数・2軸散布図）はすべて M1 の予測値を使う。
     </p>
-    <p class="model-copy-text fade" data-stepgroup="1" style="animation-play-state:paused">
-      早期検知（乗車人員がほとんど変わらない {early_samples:,} 件）でも M1 は {_fmt(m1_early)} と最良。
-      単純ルールを大きく上回り、人口・立地の特徴が効く可能性を示す。
-    </p>
-    <div class="model-adopt-box in" style="--d:.18s">
+    <div class="model-adopt-box in" style="--d:.16s">
       <span class="define-label">採用モデル</span>
       <p>M1 {escape(m1_name)} → 駅ごとの崩壊確率を出力（2軸散布図の横軸）</p>
     </div>
+    <p class="model-copy-text fade" data-stepgroup="1" style="animation-play-state:paused">
+      <strong>評価期間（2012〜2014年・{eval_samples:,} 件）</strong>では、
+      4手法は {_fmt(min(spread))}〜{_fmt(max(spread))} の範囲で大きな差はない。
+      早期検知（乗車人員がほとんど変わらない {early_samples:,} 件）でも M1 は {_fmt(m1_early)} で、
+      単純ルール（{_fmt(float(main["model0_trend_rule"]["early_pr_auc"]))}）を大きく上回る。
+    </p>
   </div>
   <div class="model-chart-side">
     <img class="figure" src="../assets/model_comparison_main.png" alt="代表4手法のPR-AUC比較">
+    <p class="model-eval-note in" style="--d:.2s">
+      ※右の図は<strong>採用後</strong>の評価期間（2012〜2014年）の成績。
+      選定は調整期間（2010〜2011年）の解釈可能性で一度だけ行い、評価期間は使っていない。
+    </p>
+    <p class="model-metric-note in" style="--d:.24s">
+      <strong>PR-AUC</strong>（Precision-Recall 曲線下面積）…
+      崩壊は全体の約4%と少ないため、見逃しにくく当てられるかを比較する指標。高いほど良い。
+    </p>
   </div>
 </div>
 """
@@ -592,11 +605,17 @@ def scene_10(importance: list[dict[str, str]], report: dict) -> str:
 
 
 def scene_11() -> str:
+    meta = _scatter_meta()
+    blind_count = int(meta.get("blind_spot_count", 43))
+    station_count = int(meta.get("station_count", 1658))
+    # The side panel lists only the first few; saying "上位10件" alone reads as the
+    # size of the quadrant and contradicts the count on the next slide.
+    panel_size = 10
     body = f"""
 <header class="slide-header compact">
   <div class="slide-section section-joint in">予測 × 影響</div>
   <h1 class="slide-title in" style="--d:.08s">結果② 2軸散布図</h1>
-  <p class="slide-subtitle in" style="--d:.12s">JR東日本管内 1,658駅（2014年時点の分析対象駅）</p>
+  <p class="slide-subtitle in" style="--d:.12s">JR東日本管内 {station_count:,}駅（2014年時点の分析対象駅）</p>
 </header>
 <div class="slide-body scatter-layout tight-top">
   <div class="scatter-explainer in" id="scatter-explainer" style="--d:.1s">
@@ -606,8 +625,8 @@ def scene_11() -> str:
     <div class="scatter-tooltip" id="scatter-tooltip"></div>
   </div>
   <div class="scatter-side hidden">
-    <h3>需要統計の死角に置かれた駅</h3>
-    <p class="note">崩壊確率と影響スコアが、ともに順位で上位25%（上位10件）</p>
+    <h3>需要統計の死角に置かれた駅　{blind_count}駅</h3>
+    <p class="note">崩壊確率と影響スコアが、ともに順位で上位25%<br>（該当{blind_count}駅のうち影響スコア上位{panel_size}件を表示）</p>
     <ul class="scatter-list" id="scatter-list"></ul>
   </div>
   <img class="scatter-fallback" id="scatter-fallback"
@@ -709,24 +728,35 @@ def generate_main_model_chart(report: dict, output: Path) -> bool:
     except ImportError:
         return False
 
+    for name in ("Hiragino Sans", "Yu Gothic", "Meiryo", "IPAexGothic"):
+        if name in {font.name for font in matplotlib.font_manager.fontManager.ttflist}:
+            matplotlib.rcParams["font.family"] = name
+            break
+
+    # The adopted model is marked, but not coloured as a "winner": adoption was
+    # decided on interpretability before these scores were measured, and a
+    # highlight on the tallest bar would tell the audience the opposite.
+    adopted_slot = "model1_best_linear"
     main = report["main_table"]
-    entries = [
-        (_slot_chart_label(report, slot), float(main[slot]["pr_auc"]), color)
-        for slot, color in (
-            ("model0_trend_rule", "#e85d04"),
-            ("model1_best_linear", "#c44d00"),
-            ("model2_best_tree", "#7a8fa8"),
-            ("model3_best_other", "#7a8fa8"),
-        )
+    slots = (
+        "model0_trend_rule",
+        "model1_best_linear",
+        "model2_best_tree",
+        "model3_best_other",
+    )
+    # "採用" rides on the axis label rather than beside the bar, so it cannot be
+    # mistaken for a callout on the tallest value.
+    labels = [
+        _slot_chart_label(report, slot) + ("\n（採用）" if slot == adopted_slot else "")
+        for slot in slots
     ]
-    labels = [label for label, _, _ in entries]
-    values = [value for _, value, _ in entries]
-    colors = [color for _, _, color in entries]
+    values = [float(main[slot]["pr_auc"]) for slot in slots]
+    colors = ["#4a6a8a" if slot == adopted_slot else "#9aa8b8" for slot in slots]
 
     figure, axis = plt.subplots(figsize=(7.2, 4.4))
     bars = axis.barh(labels, values, color=colors, height=0.62)
-    axis.set_xlabel("PR-AUC (eval 2012-2014)", fontsize=12)
-    axis.set_xlim(0, max(values) * 1.22)
+    axis.set_xlabel("PR-AUC（採用後に測定した評価期間 2012〜2014）", fontsize=11)
+    axis.set_xlim(0, max(values) * 1.18)
     axis.invert_yaxis()
     for bar, value in zip(bars, values):
         axis.text(
@@ -735,7 +765,6 @@ def generate_main_model_chart(report: dict, output: Path) -> bool:
             f"{value:.4f}",
             va="center",
             fontsize=11,
-            fontweight="bold" if value == max(values) else "normal",
         )
     axis.spines[["top", "right"]].set_visible(False)
     figure.tight_layout()

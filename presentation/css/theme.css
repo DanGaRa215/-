@@ -845,7 +845,7 @@ table.data tr:last-child td {
 .slide-body.model-compare-slide .copy-col {
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 22px;
   min-width: 0;
   padding-top: 4px;
 }
@@ -866,14 +866,44 @@ table.data tr:last-child td {
 }
 
 .slide-body.model-compare-slide .model-chart-side .figure {
-  max-height: 660px;
+  max-height: 580px;
   width: 100%;
   object-fit: contain;
   display: block;
 }
 
+.slide-body.model-compare-slide .model-eval-note {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fff6ef;
+  border-left: 4px solid var(--accent);
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.48;
+  color: var(--ink-soft);
+}
+
+.slide-body.model-compare-slide .model-eval-note strong {
+  color: var(--accent-deep);
+}
+
+.slide-body.model-compare-slide .model-metric-note {
+  margin: 10px 0 0;
+  padding: 0 4px;
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+.slide-body.model-compare-slide .model-metric-note strong {
+  color: var(--accent-deep);
+  font-weight: 700;
+}
+
 .model-adopt-box {
-  margin-top: 8px;
+  margin-top: 0;
   padding: 14px 18px;
   background: var(--card);
   border-radius: 12px;

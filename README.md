@@ -58,8 +58,8 @@ python scripts/validate_contract.py pred data/processed/pred.csv
 # 散布図（担当Bの impact.csv 到着後）:
 .venv/bin/python scripts/make_scatter.py --impact data/processed/impact.csv
 python3 scripts/validate_handoff.py data/processed/pred.csv data/processed/impact.csv
-python3 scripts/build_web_slides.py           # Web発表スライド（12枚）
+python3 scripts/build_web_slides.py           # Web発表スライド（13枚）
 ```
 
 出力は `artifacts/reports/`（モデル比較、早期検知の2段表、感度分析、監査表）と
-`artifacts/figures/`。Webスライドは [`presentation/`](presentation/)（`index.html` をブラウザで開くか `python3 -m http.server`）。
+`artifacts/figures/`。Webスライドは [`presentation/`](presentation/)（`index.html` をブラウザで開くか `python3 -m http.server`）。**Render へのデプロイ手順**は [`presentation/README.md`](presentation/README.md#render-デプロイ) を参照。
