@@ -458,8 +458,9 @@ def scene_06() -> str:
       <thead><tr><th>データ</th><th>用途</th><th>出典</th></tr></thead>
       <tbody>
         <tr><td>乗車人員</td><td>教師ラベル・利用特徴量</td><td>JR東日本</td></tr>
-        <tr><td>駅マスタ</td><td>空間結合の起点</td><td>オープンデータ</td></tr>
-        <tr><td>国勢調査・通勤</td><td>人口特徴量</td><td>e-Stat</td></tr>
+        <tr><td>駅マスタ</td><td>空間結合の起点</td><td>国土数値情報 N02</td></tr>
+        <tr><td>国勢調査・通勤</td><td>人口・年齢構成・通勤流動</td><td>e-Stat</td></tr>
+        <tr><td>学校・医療・事業所</td><td>地域の施設特徴量</td><td>e-Stat 社会・人口統計体系</td></tr>
       </tbody>
     </table>
   </div>
@@ -468,9 +469,9 @@ def scene_06() -> str:
     <table class="data compact">
       <thead><tr><th>データ</th><th>用途</th><th>出典</th></tr></thead>
       <tbody>
-        <tr><td>避難所・病院・行政施設</td><td>防災・生活アクセス</td><td>国土地理院 等</td></tr>
+        <tr><td>避難所・病院・行政施設</td><td>防災・生活アクセス</td><td>国土地理院／厚労省／国土数値情報</td></tr>
         <tr><td>道路・危険区域・港湾</td><td>防災・物流</td><td>国土数値情報</td></tr>
-        <tr><td>貨物駅・時刻表</td><td>物流接続</td><td>JR貨物 等</td></tr>
+        <tr><td>貨物駅・時刻表</td><td>物流接続</td><td>国土数値情報／JR貨物</td></tr>
       </tbody>
     </table>
   </div>
@@ -500,7 +501,8 @@ def scene_07(label_count: int, positive_rate: float) -> str:
   <ul class="bullets collapse-bullets fade" data-stepgroup="1" style="animation-play-state:paused">
     <li>基準年度 <strong>2000〜2014</strong>（各年の乗車人員を使用）</li>
     <li>6年間に欠測があれば除外（<span class="highlight">0埋めしない</span>）</li>
-    <li>学習ラベル <strong>{label_count:,} 件</strong>（崩壊 {positive_rate:.1%}）</li>
+    <li>教師ラベル <strong>{label_count:,} 件</strong>＝駅×基準年度（崩壊 {positive_rate:.1%}）</li>
+    <li>基準年度で 学習／調整／評価 に分割（ランダム分割はしない）</li>
   </ul>
   <div class="collapse-define fade" data-stepgroup="1" style="animation-play-state:paused">
     <span class="define-label">利用崩壊とは</span>
@@ -599,11 +601,17 @@ def scene_10(importance: list[dict[str, str]], report: dict) -> str:
 
 
 def scene_11() -> str:
+    meta = _scatter_meta()
+    blind_count = int(meta.get("blind_spot_count", 43))
+    station_count = int(meta.get("station_count", 1658))
+    # The side panel lists only the first few; saying "上位10件" alone reads as the
+    # size of the quadrant and contradicts the count on the next slide.
+    panel_size = 10
     body = f"""
 <header class="slide-header compact">
   <div class="slide-section section-joint in">予測 × 影響</div>
   <h1 class="slide-title in" style="--d:.08s">結果② 2軸散布図</h1>
-  <p class="slide-subtitle in" style="--d:.12s">JR東日本管内 1,658駅（2014年時点の分析対象駅）</p>
+  <p class="slide-subtitle in" style="--d:.12s">JR東日本管内 {station_count:,}駅（2014年時点の分析対象駅）</p>
 </header>
 <div class="slide-body scatter-layout tight-top">
   <div class="scatter-explainer in" id="scatter-explainer" style="--d:.1s">
@@ -613,8 +621,8 @@ def scene_11() -> str:
     <div class="scatter-tooltip" id="scatter-tooltip"></div>
   </div>
   <div class="scatter-side hidden">
-    <h3>需要統計の死角に置かれた駅</h3>
-    <p class="note">崩壊確率と影響スコアが、ともに順位で上位25%（上位10件）</p>
+    <h3>需要統計の死角に置かれた駅　{blind_count}駅</h3>
+    <p class="note">崩壊確率と影響スコアが、ともに順位で上位25%<br>（該当{blind_count}駅のうち影響スコア上位{panel_size}件を表示）</p>
     <ul class="scatter-list" id="scatter-list"></ul>
   </div>
   <img class="scatter-fallback" id="scatter-fallback"
