@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+from collections.abc import Sequence
 from dataclasses import dataclass
 from math import isfinite
 from pathlib import Path
@@ -176,6 +177,16 @@ def _validate_csv(
             )
 
     return station_ids
+
+
+def rank_by_descending_score(
+    station_scores: Sequence[tuple[str, float]],
+) -> dict[str, int]:
+    """Assign consecutive ranks for descending scores with station_id tie-breaks."""
+    ordered = sorted(station_scores, key=lambda item: (-item[1], item[0]))
+    return {
+        station_id: rank for rank, (station_id, _) in enumerate(ordered, start=1)
+    }
 
 
 def validate_csv(

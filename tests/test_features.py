@@ -83,6 +83,30 @@ class FeatureTest(unittest.TestCase):
             {("JRE_0002", 2004), ("JRE_0002", 2005)},
         )
 
+    def test_include_all_stations_uses_absent_utilisation_when_history_is_short(self):
+        panel = self._panel_csv(
+            [("JRE_0001", year, 100) for year in range(1999, 2006)]
+            + [("JRE_0002", 2005, 100)]
+        )
+        master = self._tmp(
+            "station_id,station_name,line_name,pref,lat,lon\n"
+            "JRE_0001,A,中央本線,東京都,35,139\n"
+            "JRE_0002,B,中央本線,東京都,35,139\n"
+        )
+        rows, skipped = build_feature_rows(
+            panel,
+            master,
+            [2004],
+            include_all_stations=True,
+            allow_missing_utilisation=True,
+        )
+
+        self.assertEqual({row["station_id"] for row in rows}, {"JRE_0001", "JRE_0002"})
+        self.assertEqual(skipped, [])
+        absent = next(row for row in rows if row["station_id"] == "JRE_0002")
+        self.assertEqual(absent["riders_t"], 0.0)
+        self.assertEqual(absent["is_early_detection"], 0.0)
+
 
 if __name__ == "__main__":
     unittest.main()

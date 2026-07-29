@@ -29,6 +29,7 @@ from station_collapse.modeling import (  # noqa: E402
     select_main_table,
     trend_rule_scores,
 )
+from station_collapse.contracts import rank_by_descending_score  # noqa: E402
 from station_collapse.ridership import BASE_YEARS, write_csv  # noqa: E402
 
 EXPECTED_CANDIDATES = (
@@ -260,8 +261,7 @@ def main() -> None:
     )
 
     _write_predictions(
-        args, feature_rows, columns, labels, train, tune_select, main_table,
-        best_params,
+        args, columns, train, tune_select, main_table, best_params, band,
     )
     print(json.dumps(report["main_table"], ensure_ascii=False, indent=2, default=float))
 
@@ -337,10 +337,9 @@ def _write_disaster_sensitivity(audit_dir: Path, labels, results, evaluation, ma
 
 
 def _write_predictions(
-    args, feature_rows, columns, labels, train: Dataset, tune_select: Dataset,
-    main_table, best_params,
+    args, columns, train: Dataset, tune_select: Dataset, main_table, best_params, band: float,
 ) -> None:
-    """Score every station at the latest base year with the best tree model."""
+    """Score every station in the master at the latest base year with the best tree model."""
     import numpy as np
 
     best = main_table.get("model2_best_tree") or main_table.get("model1_best_linear")
@@ -354,11 +353,30 @@ def _write_predictions(
         (best_params.get(best.name) or {}).get("params"),
     )
 
-    rows = [row for row in feature_rows if row["base_year"] == args.pred_base_year]
-    if not rows:
-        print(f"no feature rows at base year {args.pred_base_year}", flush=True)
+    population = args.population if Path(args.population).exists() else None
+    history = (
+        args.municipality_history
+        if Path(args.municipality_history).exists()
+        else None
+    )
+    scoring_rows, _ = build_feature_rows(
+        args.panel,
+        args.station_master,
+        [args.pred_base_year],
+        band,
+        population,
+        history,
+        args.geography,
+        args.commuting,
+        args.indicators,
+        include_all_stations=True,
+        allow_missing_utilisation=True,
+    )
+    if not scoring_rows:
+        print(f"no scoring rows at base year {args.pred_base_year}", flush=True)
         return
-    X = np.asarray([[float(row[c]) for c in columns] for row in rows], dtype=float)
+
+    X = np.asarray([[float(row[c]) for c in columns] for row in scoring_rows], dtype=float)
     probabilities = (
         model.predict_proba(X)[:, 1]
         if hasattr(model, "predict_proba")
@@ -366,23 +384,29 @@ def _write_predictions(
     )
     probabilities = np.clip(probabilities, 0.0, 1.0)
 
-    order = np.argsort(-probabilities, kind="stable")
-    ranks = np.empty(len(order), dtype=int)
-    ranks[order] = np.arange(1, len(order) + 1)
+    station_scores = [
+        (row["station_id"], round(float(probability), 6))
+        for row, probability in zip(scoring_rows, probabilities)
+    ]
+    ranks = rank_by_descending_score(station_scores)
+    score_by_station = dict(station_scores)
 
     write_csv(
         Path(args.output_dir) / "pred.csv",
         [
             {
-                "station_id": row["station_id"],
-                "collapse_prob": f"{float(probability):.6f}",
-                "pred_rank": int(rank),
+                "station_id": station_id,
+                "collapse_prob": f"{score_by_station[station_id]:.6f}",
+                "pred_rank": ranks[station_id],
             }
-            for row, probability, rank in zip(rows, probabilities, ranks)
+            for station_id in sorted(score_by_station)
         ],
         ["station_id", "collapse_prob", "pred_rank"],
     )
-    print(f"pred.csv: {len(rows)} stations scored with {best.name}", flush=True)
+    print(
+        f"pred.csv: {len(scoring_rows)} stations scored with {best.name}",
+        flush=True,
+    )
 
 
 if __name__ == "__main__":
