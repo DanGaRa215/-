@@ -542,20 +542,24 @@ def scene_08(report: dict, label_count: int) -> str:
       M2（{escape(m2_name)}）など木構造モデルは重要度の大きさのみで向きが出ない。
       よって<strong>M1 を採用</strong>し、以降の分析（係数・2軸散布図）はすべて M1 の予測値を使う。
     </p>
+    <div class="model-adopt-box in" style="--d:.16s">
+      <span class="define-label">採用モデル</span>
+      <p>M1 {escape(m1_name)} → 駅ごとの崩壊確率を出力（2軸散布図の横軸）</p>
+    </div>
     <p class="model-copy-text fade" data-stepgroup="1" style="animation-play-state:paused">
-      採用を決めたうえで<strong>評価期間（2012〜2014年・{eval_samples:,} 件）</strong>で測ると、
+      <strong>評価期間（2012〜2014年・{eval_samples:,} 件）</strong>では、
       4手法は {_fmt(min(spread))}〜{_fmt(max(spread))} の範囲で大きな差はない。
       早期検知（乗車人員がほとんど変わらない {early_samples:,} 件）でも M1 は {_fmt(m1_early)} で、
       単純ルール（{_fmt(float(main["model0_trend_rule"]["early_pr_auc"]))}）を大きく上回る。
     </p>
-    <div class="model-adopt-box in" style="--d:.18s">
-      <span class="define-label">採用モデル</span>
-      <p>M1 {escape(m1_name)} → 駅ごとの崩壊確率を出力（2軸散布図の横軸）</p>
-    </div>
   </div>
   <div class="model-chart-side">
     <img class="figure" src="../assets/model_comparison_main.png" alt="代表4手法のPR-AUC比較">
-    <p class="model-metric-note in" style="--d:.22s">
+    <p class="model-eval-note in" style="--d:.2s">
+      ※右の図は<strong>採用後</strong>の評価期間（2012〜2014年）の成績。
+      選定は調整期間（2010〜2011年）の解釈可能性で一度だけ行い、評価期間は使っていない。
+    </p>
+    <p class="model-metric-note in" style="--d:.24s">
       <strong>PR-AUC</strong>（Precision-Recall 曲線下面積）…
       崩壊は全体の約4%と少ないため、見逃しにくく当てられるかを比較する指標。高いほど良い。
     </p>
