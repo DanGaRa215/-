@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>2軸散布図</title>
+<link rel="stylesheet" href="../css/theme.css">
+<link rel="stylesheet" href="../css/scatter.css">
+</head>
+<body data-steps="4" data-scatter="true">
+<div class="stage" id="stage">
+
+<header class="slide-header compact">
+  <div class="slide-section section-joint in">予測 × 影響</div>
+  <h1 class="slide-title in" style="--d:.08s">結果② 2軸散布図</h1>
+  <p class="slide-subtitle in" style="--d:.12s">JR東日本管内 1,658駅（2014年時点の分析対象駅）</p>
+</header>
+<div class="slide-body scatter-layout tight-top">
+  <div class="scatter-explainer in" id="scatter-explainer" style="--d:.1s">
+    横軸＝崩壊確率、縦軸＝影響スコア。Spaceで段階的に説明を表示する。
+  </div>
+  <div class="scatter-chart-wrap" id="scatter-chart" style="height:620px">
+    <div class="scatter-tooltip" id="scatter-tooltip"></div>
+  </div>
+  <div class="scatter-side hidden">
+    <h3>需要統計の死角に置かれた駅</h3>
+    <p class="note">崩壊確率と影響スコアが、ともに順位で上位25%（上位10件）</p>
+    <ul class="scatter-list" id="scatter-list"></ul>
+  </div>
+  <img class="scatter-fallback" id="scatter-fallback"
+       src="../assets/scatter_quadrants.png" alt="2軸散布図（静止画）">
+</div>
+
+<footer class="slide-footer"><span class="mark">乗車人員シェアに基づく利用崩壊予測</span><span>10 / 13</span></footer>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../js/scatter-slide.js"></script>
+
+</body>
+</html>

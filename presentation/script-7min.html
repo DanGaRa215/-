@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="ja" xml:lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>発表原稿（7分想定）</title>
+  <style>
+    /* Default styles provided by pandoc.
+    ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+    */
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      white-space: pre-wrap;
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #1a1a1a;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+  <style>
+  @page { margin: 20mm; }
+  body {
+    font-family: "Hiragino Sans", "Yu Gothic", Meiryo, sans-serif;
+    font-size: 11pt;
+    line-height: 1.65;
+    color: #1c1a18;
+    max-width: 180mm;
+    margin: 0 auto;
+    padding: 12mm;
+  }
+  h1 { font-size: 18pt; border-bottom: 2px solid #e85d04; padding-bottom: 6px; }
+  h2 { font-size: 13pt; color: #9a3800; margin-top: 1.4em; page-break-after: avoid; }
+  h3 { font-size: 11pt; color: #5a524c; margin-top: 1em; }
+  p { margin: 0.6em 0; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; font-size: 10pt; }
+  th, td { border: 1px solid #ddd2c6; padding: 6px 8px; text-align: left; }
+  th { background: #fff6ef; }
+  hr { border: none; border-top: 1px solid #e8b48a; margin: 1.5em 0; }
+  strong { font-weight: 600; }
+  </style>
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">発表原稿（7分想定）</h1>
+</header>
+<h1 id="発表原稿7分想定">発表原稿（7分想定）</h1>
+<p><strong>タイトル</strong>　地方鉄道の利用崩壊予測と運営インフラの再設計<br />
+<strong>対象</strong>　Webスライド全13枚（<code>presentation/index.html</code>）<br />
+<strong>想定時間</strong>　約7分（420秒）<br />
+<strong>採用モデル</strong>　M1 Elastic Net
+ロジスティック回帰（<code>logreg_elasticnet</code>）</p>
+<hr />
+<h2 id="タイム配分一覧">タイム配分一覧</h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: center;">スライド</th>
+<th style="text-align: left;">内容</th>
+<th style="text-align: center;">目安</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: center;">1</td>
+<td style="text-align: left;">表紙</td>
+<td style="text-align: center;">0:20</td>
+</tr>
+<tr>
+<td style="text-align: center;">2</td>
+<td style="text-align: left;">問題提起</td>
+<td style="text-align: center;">0:45</td>
+</tr>
+<tr>
+<td style="text-align: center;">3</td>
+<td style="text-align: left;">いまの判断基準</td>
+<td style="text-align: center;">0:25</td>
+</tr>
+<tr>
+<td style="text-align: center;">4</td>
+<td style="text-align: left;">2軸で駅を評価する</td>
+<td style="text-align: center;">0:35</td>
+</tr>
+<tr>
+<td style="text-align: center;">5</td>
+<td style="text-align: left;">研究の流れ</td>
+<td style="text-align: center;">0:30</td>
+</tr>
+<tr>
+<td style="text-align: center;">6</td>
+<td style="text-align: left;">データと出典</td>
+<td style="text-align: center;">0:25</td>
+</tr>
+<tr>
+<td style="text-align: center;">7</td>
+<td style="text-align: left;">利用崩壊の定義</td>
+<td style="text-align: center;">0:40</td>
+</tr>
+<tr>
+<td style="text-align: center;">8</td>
+<td style="text-align: left;">モデル比較と採用</td>
+<td style="text-align: center;">0:45</td>
+</tr>
+<tr>
+<td style="text-align: center;">9</td>
+<td style="text-align: left;">結果① 係数の解釈</td>
+<td style="text-align: center;">0:30</td>
+</tr>
+<tr>
+<td style="text-align: center;">10</td>
+<td style="text-align: left;">結果② 2軸散布図</td>
+<td style="text-align: center;">0:55</td>
+</tr>
+<tr>
+<td style="text-align: center;">11</td>
+<td style="text-align: left;">考察</td>
+<td style="text-align: center;">0:25</td>
+</tr>
+<tr>
+<td style="text-align: center;">12</td>
+<td style="text-align: left;">遠隔集約型鉄道</td>
+<td style="text-align: center;">0:40</td>
+</tr>
+<tr>
+<td style="text-align: center;">13</td>
+<td style="text-align: left;">鉄道への応用</td>
+<td style="text-align: center;">0:35</td>
+</tr>
+<tr>
+<td style="text-align: center;"></td>
+<td style="text-align: left;"><strong>合計</strong></td>
+<td style="text-align: center;"><strong>約7:15</strong></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="スライド1-表紙020">スライド1　表紙（0:20）</h2>
+<p>皆さん、こんにちは。本日は「地方鉄道の利用崩壊予測と運営インフラの再設計」についてお話しします。</p>
+<p>JR東日本管内の駅を対象に、乗車人員のデータから5年後の利用崩壊を予測し、社会的な影響と組み合わせて駅を再評価する研究です。</p>
+<p>分析の視点は、予測で得た崩壊確率と、GISで集計した影響スコアの2つを掛け合わせ、<strong>需要統計の死角に置かれた駅</strong>を探す、というものです。</p>
+<hr />
+<h2 id="スライド2-問題提起045">スライド2　問題提起（0:45）</h2>
+<p>まず問題提起です。写真は津軽線・蟹田駅付近です。</p>
+<p>津軽線のような地方路線は、「1kmあたり何人乗っているか」、いわゆる<strong>輸送密度</strong>だけを見ると、存続が問われやすい。乗客が少なく路線が長いほど数字は小さくなり、「経営効率が悪いのでは」と議論されやすい。</p>
+<p>現場では<strong>乗車人員</strong>、つまり1日何人乗るかで判断することも多い。しかしそれも「需要」だけの話で、防災・生活・物流は見えない。</p>
+<p>研究の問いは、<strong>需要の統計では拾えない、社会的に重要な駅はどこか</strong>、です。</p>
+<hr />
+<h2
+id="スライド3-いまの判断基準025">スライド3　いまの判断基準（0:25）</h2>
+<p>いまの判断基準を整理します。現場でよく見られるのは乗車人員です。</p>
+<p>ざっくりした目安として、1日2,000人なら維持しやすい、1,000人だと見直しが出やすい、といった議論があります。これは法律の基準ではなく、現場の目安です。</p>
+<p>この基準だけでは、利用者は減る見込みでも地域に必要な駅が見えにくい、というのが本研究の出発点です。</p>
+<hr />
+<h2
+id="スライド4-2軸で駅を評価する035">スライド4　2軸で駅を評価する（0:35）</h2>
+<p>そこで2軸で駅を評価します。</p>
+<p>1つ目は<strong>崩壊リスク</strong>。「5年後、乗車人員はさらに減るか」を機械学習で予測します。</p>
+<p>2つ目は<strong>社会的影響</strong>。「利用者が少なくても地域に必要か」を、防災・生活・物流の観点からGISで集計します。</p>
+<p>利用者は減る見込みなのに地域では重要、という駅が、需要統計では見落としやすい、という整理です。</p>
+<hr />
+<h2 id="スライド5-研究の流れ030">スライド5　研究の流れ（0:30）</h2>
+<p>研究の流れです。</p>
+<p>上段は乗車人員・人口などから崩壊リスクを機械学習で予測。下段は国土数値情報などから社会的影響をGISで集計します。</p>
+<p>2つを2軸散布図に載せ、需要統計では見落とす駅を探します。</p>
+<hr />
+<h2 id="スライド6-データと出典025">スライド6　データと出典（0:25）</h2>
+<p>データは予測用と影響スコア用で分かれます。</p>
+<p>予測用は、JR東日本の乗車人員、駅マスタ、e-Statの国勢調査・通勤などです。</p>
+<p>影響スコア用は、国土地理院の避難所・病院、国土数値情報の道路・危険区域、JR貨物の貨物駅・時刻表など、GISで空間結合したデータです。</p>
+<hr />
+<h2
+id="スライド7-利用崩壊の定義040">スライド7　利用崩壊の定義（0:40）</h2>
+<p>予測の目的変数、利用崩壊の定義です。</p>
+<p>各駅の<strong>利用状況</strong>は、その駅の乗車人員がJR東日本管内全体のうちどれくらいの割合を占めるか、と定義します。いまの割合を100とすると、5年後が70なら30%減。単に人数が減っただけでなく、他駅と比べて相対的に落ちたかを見ます。</p>
+<p>基準年度は2000〜2014年。6年間に欠測があれば除外し、0埋めはしません。学習ラベルは14,254件、崩壊は約4%です。</p>
+<p><strong>利用崩壊</strong>とは、5年後の利用状況がいまの70%未満に下がること、と定義しました。</p>
+<hr />
+<h2
+id="スライド8-モデル比較と採用045">スライド8　モデル比較と採用（0:45）</h2>
+<p>モデル比較と採用です。11種類の候補を探索し、4枠で手法を比較しました。右の図は評価期間2012〜2014年のPR-AUCです。</p>
+<p><strong>採用したのは M1、Elastic Net
+ロジスティック回帰</strong>です。4枠のなかで評価期間のPR-AUCが最も高く、0.2545でした。</p>
+<p>勾配ブースティング木など木構造モデルも比較しましたが、以降の係数の解釈と2軸散布図は、すべてM1の予測値を使います。</p>
+<p>補足として、乗車人員がほとんど変わらない早期検知の1,447件でも、M1は0.22程度と最良で、単純ルールを大きく上回ります。人口・立地の特徴が効いている可能性があります。</p>
+<hr />
+<h2 id="スライド9-結果①-係数の解釈030">スライド9　結果①
+係数の解釈（0:30）</h2>
+<p>結果の1つ目、係数の解釈です。</p>
+<p>線形モデルでは、係数の大きさで各特徴がどれだけ効いているかを比較できます。右の図は係数の大きさを正規化したものです。</p>
+<p>上位は診療所、接続路線数、人口変化率、通勤率など。乗車人員の水準・変動に加え、立地や周辺人口も崩壊予測に効いています。</p>
+<hr />
+<h2 id="スライド10-結果②-2軸散布図055">スライド10　結果②
+2軸散布図（0:55）</h2>
+<p>結果の2つ目、2軸散布図です。JR東日本管内1,658駅（2014年時点）をプロットしています。横軸はM1の崩壊確率、縦軸は影響スコアです。</p>
+<p>（Spaceで段階表示）</p>
+<ol type="1">
+<li>まず全駅をプロットします。</li>
+<li>破線は順位の上位25%の境界です。絶対値0.5などでは切りません。</li>
+<li>右上が、崩壊リスクも社会的影響も高い領域です。オレンジが「需要統計の死角」候補です。</li>
+<li>該当は<strong>54駅</strong>。右に上位10駅を示します。ホバーで駅名と数値を確認できます。</li>
+</ol>
+<p>注目したいのは、乗車人員だけでは優先度が見えにくい駅が、右上に存在する点です。</p>
+<hr />
+<h2 id="スライド11-考察025">スライド11　考察（0:25）</h2>
+<p>ここまでの結果から何が言えるか。</p>
+<p>散布図で54駅が「需要統計の死角」に該当しました。乗車人員だけでは、優先して守るべき駅が見えません。崩壊リスクと社会的影響の両方が高い駅が、実際に存在します。</p>
+<p>そこで、IOWN
+APNを活用した<strong>遠隔集約型鉄道</strong>を提案します。</p>
+<hr />
+<h2
+id="スライド12-遠隔集約型鉄道040">スライド12　遠隔集約型鉄道（0:40）</h2>
+<p>そこで私たちは、IOWN構想の中核技術である<strong>APN</strong>を活用した「<strong>遠隔集約型鉄道</strong>」を提案します。</p>
+<p>2025年には、青森県内の2病院を約30kmにわたってAPNで接続し、手術支援ロボットを遠隔操作する実証が行われました。片道の伝送遅延は<strong>0.28ミリ秒</strong>に抑えられ、離れた拠点間でも安定した遠隔操作が可能であることが確認されています。</p>
+<hr />
+<h2
+id="スライド13-鉄道への応用035">スライド13　鉄道への応用（0:35）</h2>
+<p>この仕組みを鉄道に応用し、地方路線の駅や沿線設備と都市部の運行支援センターをAPNで接続します。車両や踏切、線路に設置したカメラやセンサーの情報を集約し、専門人材が複数路線の異常検知、運行判断、乗務員への指示、自動運転システムの監督を支援します。</p>
+<p>JR九州の<strong>Smart Support
+Station</strong>では、既に遠隔拠点から複数駅の案内や監視を行っています。本提案は、この仕組みを<strong>設備監視、防災、保守、運行管理</strong>へ段階的に拡張する。</p>
+<p>以上です。ご清聴ありがとうございました。</p>
+<hr />
+<h2 id="口頭メモ数値用語">口頭メモ（数値・用語）</h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">項目</th>
+<th style="text-align: left;">値</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">対象駅数（散布図）</td>
+<td style="text-align: left;">1,658駅（2014年時点）</td>
+</tr>
+<tr>
+<td style="text-align: left;">学習ラベル</td>
+<td style="text-align: left;">14,254件（崩壊約4%）</td>
+</tr>
+<tr>
+<td style="text-align: left;">時間分割</td>
+<td style="text-align: left;">学習2000–2009 / 調整2010–2011 /
+評価2012–2014</td>
+</tr>
+<tr>
+<td style="text-align: left;">採用モデル</td>
+<td style="text-align: left;">M1 Elastic Net ロジスティック回帰（PR-AUC
+0.2545）</td>
+</tr>
+<tr>
+<td style="text-align: left;">死角駅</td>
+<td style="text-align: left;">54駅（両軸とも順位上位25%）</td>
+</tr>
+<tr>
+<td style="text-align: left;">象限の切り方</td>
+<td style="text-align: left;">絶対値ではなく順位</td>
+</tr>
+<tr>
+<td style="text-align: left;">APN実証</td>
+<td
+style="text-align: left;">青森2病院・約30km・遅延0.28ms（2025年）</td>
+</tr>
+</tbody>
+</table>
+</body>
+</html>

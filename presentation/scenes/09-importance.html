@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>係数の解釈</title>
+<link rel="stylesheet" href="../css/theme.css">
+</head>
+<body>
+<div class="stage" id="stage">
+
+<header class="slide-header compact">
+  <div class="slide-section section-prediction in">予測</div>
+  <h1 class="slide-title in" style="--d:.08s">結果① 係数の解釈</h1>
+  <p class="slide-subtitle in" style="--d:.12s">採用モデル（Elastic Net ロジスティック回帰）で効いている特徴</p>
+</header>
+<div class="slide-body two-col importance-slide">
+  <div class="copy-col">
+    <p class="importance-copy in" style="--d:.1s">
+      線形モデルでは、係数の大きさで各特徴が崩壊予測にどれだけ効くかを比較できる。
+    </p>
+    <p class="importance-copy in" style="--d:.14s">
+      上位は <strong>clinics、接続路線数、人口変化率</strong> など。
+      乗車人員の水準・変動に加え、駅の立地や周辺人口も崩壊予測に効いている。
+    </p>
+    <ul class="bullets importance-bullets in" style="--d:.18s">
+      <li>乗車人員系 … 過去の水準・変動</li>
+      <li>立地系 … 東京・県庁所在地までの距離</li>
+      <li>人口・通勤 … 周辺の人口構成と流出</li>
+    </ul>
+  </div>
+  <div class="importance-chart-side in" style="--d:.12s">
+    <img class="figure" src="../assets/feature_importance.png" alt="係数の大きさ（正規化）の棒グラフ">
+  </div>
+</div>
+
+<footer class="slide-footer"><span class="mark">乗車人員シェアに基づく利用崩壊予測</span><span>9 / 13</span></footer>
+</div>
+<script src="../js/step-reveal.js"></script>
+
+</body>
+</html>

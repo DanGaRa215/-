@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>モデル比較</title>
+<link rel="stylesheet" href="../css/theme.css">
+</head>
+<body data-steps="1">
+<div class="stage" id="stage">
+
+<header class="slide-header compact">
+  <div class="slide-section section-prediction in">予測</div>
+  <h1 class="slide-title in" style="--d:.08s">モデル比較と採用</h1>
+  <p class="slide-subtitle in" style="--d:.12s">4手法の比較と、予測出力に M1（Elastic Net ロジスティック回帰）を採用した理由</p>
+</header>
+<div class="slide-body two-col model-compare-slide">
+  <div class="copy-col">
+    <p class="model-copy-text">
+      11種類を探索し、<strong>4枠で手法を比較</strong>した。
+      右の図は<strong>評価期間（2012〜2014年）</strong>の PR-AUC（14,254 件）。
+    </p>
+    <p class="model-copy-text">
+      <span class="highlight">採用は M1（0.2545）</span>。
+      4枠のなかで評価期間の PR-AUC が最も高い。
+    </p>
+    <p class="model-copy-text">
+      M2（勾配ブースティング木、0.2224）など木構造モデルも比較したが、
+      以降の分析（係数・2軸散布図）は<strong>すべて M1 の予測値</strong>を使う。
+    </p>
+    <p class="model-copy-text fade" data-stepgroup="1" style="animation-play-state:paused">
+      早期検知（乗車人員がほとんど変わらない 1,447 件）でも M1 は 0.2236 と最良。
+      単純ルールを大きく上回り、人口・立地の特徴が効く可能性を示す。
+    </p>
+    <div class="model-adopt-box in" style="--d:.18s">
+      <span class="define-label">採用モデル</span>
+      <p>M1 Elastic Net ロジスティック回帰 → 駅ごとの崩壊確率を出力（2軸散布図の横軸）</p>
+    </div>
+  </div>
+  <div class="model-chart-side">
+    <img class="figure" src="../assets/model_comparison_main.png" alt="代表4手法のPR-AUC比較">
+  </div>
+</div>
+
+<footer class="slide-footer"><span class="mark">乗車人員シェアに基づく利用崩壊予測</span><span>8 / 13</span></footer>
+</div>
+<script src="../js/step-reveal.js"></script>
+
+</body>
+</html>

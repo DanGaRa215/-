@@ -118,9 +118,9 @@ def main() -> None:
     if not report_path.exists():
         raise SystemExit(f"{report_path} missing; run train_models.py first")
     report = json.loads(report_path.read_text(encoding="utf-8"))
-    best_tree = (report.get("main_table") or {}).get("model2_best_tree")
-    if not best_tree:
-        raise SystemExit("no tree model in the report; nothing to plot")
+    best_linear = (report.get("main_table") or {}).get("model1_best_linear")
+    if not best_linear:
+        raise SystemExit("no linear model in the report; nothing to plot")
 
     labels = load_labels(args.labels)
     band = float(report.get("early_detection_band", 0.05))
@@ -135,7 +135,7 @@ def main() -> None:
     columns = feature_columns(feature_rows)
     datasets = build_datasets(feature_rows, labels, columns)
 
-    name = best_tree["name"]
+    name = best_linear["name"]
     family, factory = candidate_factories()[name]
     tuned = (report.get("hyperparameters") or {}).get(name) or {}
     model, _ = fit_candidate(
@@ -164,8 +164,7 @@ def main() -> None:
         [value for _, value in top],
         color="#4C78A8",
     )
-    axis.set_xlabel("重要度（合計1に正規化）")
-    axis.set_title(f"特徴量重要度 — {name}")
+    axis.set_xlabel("係数の大きさ（合計1に正規化）")
     axis.spines[["top", "right"]].set_visible(False)
     figure.tight_layout()
     figure.savefig(figure_dir / "feature_importance.png", dpi=200)

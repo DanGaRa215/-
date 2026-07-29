@@ -1,0 +1,6 @@
+services:
+  - type: web
+    name: station-collapse-slides
+    runtime: static
+    staticPublishPath: presentation
+    buildCommand: python3 scripts/build_web_slides.py

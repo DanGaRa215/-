@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>データ一覧</title>
+<link rel="stylesheet" href="../css/theme.css">
+</head>
+<body data-steps="1">
+<div class="stage" id="stage">
+
+<header class="slide-header compact">
+  <div class="slide-section section-joint in">全体</div>
+  <h1 class="slide-title in" style="--d:.08s">データと出典</h1>
+  <p class="slide-subtitle in" style="--d:.12s">予測用と影響スコア用でデータ源が異なる</p>
+</header>
+<div class="slide-body data-dual tight-top">
+  <div class="panel panel-pred in" style="--d:.12s">
+    <div class="panel-head">予測用｜機械学習の入力</div>
+    <table class="data compact">
+      <thead><tr><th>データ</th><th>用途</th><th>出典</th></tr></thead>
+      <tbody>
+        <tr><td>乗車人員</td><td>教師ラベル・利用特徴量</td><td>JR東日本</td></tr>
+        <tr><td>駅マスタ</td><td>空間結合の起点</td><td>オープンデータ</td></tr>
+        <tr><td>国勢調査・通勤</td><td>人口特徴量</td><td>e-Stat</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="panel panel-impact fade" data-stepgroup="1" style="animation-play-state:paused">
+    <div class="panel-head">影響スコア用｜GIS空間結合</div>
+    <table class="data compact">
+      <thead><tr><th>データ</th><th>用途</th><th>出典</th></tr></thead>
+      <tbody>
+        <tr><td>避難所・病院・行政施設</td><td>防災・生活アクセス</td><td>国土地理院 等</td></tr>
+        <tr><td>道路・危険区域・港湾</td><td>防災・物流</td><td>国土数値情報</td></tr>
+        <tr><td>貨物駅・時刻表</td><td>物流接続</td><td>JR貨物 等</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<footer class="slide-footer"><span class="mark">乗車人員シェアに基づく利用崩壊予測</span><span>6 / 13</span></footer>
+</div>
+<script src="../js/step-reveal.js"></script>
+
+</body>
+</html>

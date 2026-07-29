@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>利用崩壊の定義</title>
+<link rel="stylesheet" href="../css/theme.css">
+</head>
+<body data-steps="1">
+<div class="stage" id="stage">
+
+<header class="slide-header compact">
+  <div class="slide-section section-prediction in">予測</div>
+  <h1 class="slide-title in" style="--d:.08s">利用崩壊の定義</h1>
+  <p class="slide-subtitle in" style="--d:.12s">乗車人員だけで「5年後に利用が大きく落ちるか」を決める</p>
+</header>
+<div class="slide-body collapse-slide">
+  <div class="collapse-explain in" style="--d:.1s">
+    <p class="formula-plain">
+      各駅の <strong>利用状況</strong> ＝ その駅の乗車人員が、<br>
+      JR東日本管内全体のうち <strong>どれくらいの割合</strong> を占めるか
+    </p>
+    <p class="formula-example">
+      例：いまの割合を 100 とすると、5年後が 70 なら <strong>30%減</strong><br>
+      （単に人数が減っただけでなく、他駅と比べて相対的に落ちたかを見る）
+    </p>
+  </div>
+  <ul class="bullets collapse-bullets fade" data-stepgroup="1" style="animation-play-state:paused">
+    <li>基準年度 <strong>2000〜2014</strong>（各年の乗車人員を使用）</li>
+    <li>6年間に欠測があれば除外（<span class="highlight">0埋めしない</span>）</li>
+    <li>学習ラベル <strong>14,254 件</strong>（崩壊 4.0%）</li>
+  </ul>
+  <div class="collapse-define fade" data-stepgroup="1" style="animation-play-state:paused">
+    <span class="define-label">利用崩壊とは</span>
+    <p>5年後の利用状況が、いまの <strong>70%未満</strong> に下がること</p>
+  </div>
+</div>
+
+<footer class="slide-footer"><span class="mark">乗車人員シェアに基づく利用崩壊予測</span><span>7 / 13</span></footer>
+</div>
+<script src="../js/step-reveal.js"></script>
+
+</body>
+</html>
