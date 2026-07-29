@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from station_collapse.contracts import validate_csv, validate_handoff
+from station_collapse.contracts import rank_by_descending_score, validate_csv, validate_handoff
 
 
 class ContractTest(unittest.TestCase):
@@ -78,6 +78,23 @@ class ContractTest(unittest.TestCase):
         )
         with self.assertRaisesRegex(ValueError, "descending collapse_prob"):
             validate_csv(path, "pred")
+
+    def test_accepts_tied_scores_ranked_by_station_id(self):
+        path = self._csv(
+            "station_id,collapse_prob,pred_rank\n"
+            "JRE_0002,0.500000,2\n"
+            "JRE_0001,0.500000,1\n"
+        )
+        station_master = self._station_master("JRE_0001", "JRE_0002")
+        self.assertEqual(
+            validate_csv(path, "pred", station_master=station_master), 2
+        )
+
+    def test_rank_by_descending_score_breaks_ties_on_station_id(self):
+        ranks = rank_by_descending_score(
+            [("JRE_0002", 0.5), ("JRE_0001", 0.5), ("JRE_0003", 0.9)]
+        )
+        self.assertEqual(ranks, {"JRE_0003": 1, "JRE_0001": 2, "JRE_0002": 3})
 
     def test_rejects_ranks_that_do_not_start_at_one(self):
         path = self._csv(

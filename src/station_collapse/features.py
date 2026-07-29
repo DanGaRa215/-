@@ -128,6 +128,26 @@ def utilisation_features(
     }
 
 
+UTILISATION_KEYS = (
+    "riders_t",
+    "riders_mean3",
+    "riders_trend3",
+    "riders_cv3",
+    "share_t",
+    "share_trend3",
+    "change_rate_3y",
+    "share_change_3y",
+    "decline_streak",
+    "is_early_detection",
+)
+UTILISATION_ABSENT = {key: 0.0 for key in UTILISATION_KEYS}
+
+
+def load_station_ids(station_master: str | Path) -> list[str]:
+    with Path(station_master).open(encoding="utf-8-sig", newline="") as source:
+        return [row["station_id"] for row in csv.DictReader(source)]
+
+
 POPULATION_KEYS = (
     "pop_total",
     "pop_young_ratio",
@@ -167,6 +187,9 @@ def build_feature_rows(
     geography_path: str | Path | None = None,
     commuting_path: str | Path | None = None,
     indicators_path: str | Path | None = None,
+    *,
+    include_all_stations: bool = False,
+    allow_missing_utilisation: bool = False,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """Build one feature row per station and base year that has enough history."""
     series = load_panel(panel_path)
@@ -206,21 +229,31 @@ def build_feature_rows(
 
     rows: list[dict[str, Any]] = []
     skipped: list[dict[str, Any]] = []
-    for station_id in sorted(series):
-        by_year = series[station_id]
+    station_ids = (
+        load_station_ids(station_master)
+        if include_all_stations
+        else sorted(series)
+    )
+    for station_id in station_ids:
+        by_year = series.get(station_id, {})
         for base_year in base_years:
             features = utilisation_features(by_year, totals, base_year, band)
             if features is None:
-                skipped.append(
-                    {
-                        "station_id": station_id,
-                        "base_year": base_year,
-                        "reason": "insufficient_history",
-                    }
-                )
-                continue
-            row: dict[str, Any] = {"station_id": station_id, "base_year": base_year}
-            row.update(features)
+                if allow_missing_utilisation:
+                    row = {"station_id": station_id, "base_year": base_year}
+                    row.update(UTILISATION_ABSENT)
+                else:
+                    skipped.append(
+                        {
+                            "station_id": station_id,
+                            "base_year": base_year,
+                            "reason": "insufficient_history",
+                        }
+                    )
+                    continue
+            else:
+                row = {"station_id": station_id, "base_year": base_year}
+                row.update(features)
             row["line_count"] = float(line_counts.get(station_id, 0))
             if geography_keys:
                 station_geography = geography.get(station_id)
