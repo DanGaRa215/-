@@ -1,0 +1,18 @@
+{
+  "station_master_sha256": "8876e9ddabdcfc6baa3ca2236c18038950a0a5c511186c006aac64625abe0424",
+  "reference_files": {
+    "impact_hospital_coordinate_corrections.csv": "242c85fda1b4ab9b20389ebeb4b9b49f035846a839e327969b6cebe25cec5c31",
+    "impact_shelter_missing_municipalities.csv": "e7ca904c3223a3cf40e7b6be612f7c5f9e36cf209f0996e867ccfe9c302016da",
+    "impact_shelter_supplement.csv": "15a56a34cf42bc17315515756ef8957f633a1e0beb5443d10d1afa75d269b7f8"
+  },
+  "manifests": {
+    "manifest.json": {
+      "source_count": 190,
+      "sources_sha256": "a9d7b8083ed23fbfa24cb555f85958384d1924016942b095c947e1a49a44d5b5"
+    },
+    "supplemental_manifest.json": {
+      "source_count": 1,
+      "sources_sha256": "e0f4b7a86faa0765d3d08d6b69bbdb3e7f1a8435bf2296235e6376ea9f9ed4db"
+    }
+  }
+}
