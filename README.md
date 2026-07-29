@@ -1,65 +1,372 @@
-# 地方鉄道の利用崩壊予測
+# 地方鉄道の利用崩壊予測と運営インフラの再設計
 
-JR東日本管内の駅について、乗車人員シェアの5年後30%減を予測し、社会的影響と
-組み合わせて「需要統計の死角に置かれた駅」を特定する分析リポジトリ。
+JR東日本管内 **1,658駅** を対象に、**乗車人員シェアの5年後30%減**を予測し（担当A）、
+防災・生活・物流の**社会的影響スコア**（担当B）と組み合わせた2軸散布図で、
+**需要統計の死角に置かれた駅**を特定する分析リポジトリ。
 
-共同作業の駅マスタ、空間結合、固定した出力契約は
-[`docs/shared-foundation.md`](docs/shared-foundation.md) を参照。
-担当A（予測）の出典・時点規則・既知の限界は
-[`docs/prediction-pipeline.md`](docs/prediction-pipeline.md) を参照。
+## 研究の問い
 
-担当Bの影響スコア算出とPCA感度分析は
-[`docs/impact-score.md`](docs/impact-score.md)、一次資料の検証結果は
-[`docs/primary-source-verification.md`](docs/primary-source-verification.md) を参照。
-実データの取得元、駅別属性の判定規則、既知の制約は
-[`docs/impact-data-pipeline.md`](docs/impact-data-pipeline.md) に記録している。
+地方路線の存廃は輸送密度や乗車人員という「需要の統計」で議論されやすい。
+しかしその統計には、防災拠点へのアクセス、代替交通の有無、貨物の経路といった役割は現れない。
 
-担当Bの生成済み成果物は次の5ファイル。
+> 需要の統計では拾えない、社会的に重要な駅はどこか。
 
-- `data/processed/impact_indicators.csv`
-- `data/processed/impact_indicator_audit.csv`
-- `data/processed/impact_data_quality.json`
-- `data/processed/impact.csv`（単純平均・主成果物）
-- `data/processed/impact_pca.csv`（PCA感度分析）
+これを、**崩壊リスク**（5年後に利用が落ちるか）と**社会的影響**（利用者が少なくても地域に必要か）の
+2軸で評価する。
 
-## 検証
+本分析が示すのは次の点である。
 
-データ取得・整形・契約検証は Python 標準ライブラリだけで動く。
+> 人口流出や沿線人口の変化には、地方駅の将来的な利用崩壊を予測する追加的な情報があり、
+> 利用者数だけでは評価できない社会的に重要な駅が存在する。
+
+**本分析は観察データに基づくため、因果関係を証明するものではない。**
+
+---
+
+## 主要な結果
+
+### モデル比較（評価期間 2012〜2014年度・2,605件・陽性101件）
+
+| 枠 | モデル | 選択基準<br>2011年 PR-AUC | 評価期間<br>PR-AUC | 早期検知<br>PR-AUC |
+|---|---|---:|---:|---:|
+| M0 | 過去3年トレンド規則（ベースライン） | 0.0509 | 0.1721 | 0.0815 |
+| **M1** | **Elastic Net ロジスティック回帰（採用）** | 0.1401 | **0.2545** | **0.2236** |
+| M2 | XGBoost | 0.3410 | 0.2224 | 0.1913 |
+| M3 | 多層パーセプトロン | 0.1562 | 0.1993 | 0.1368 |
+
+11候補を同一の時間分割・同一の特徴量で比較し、系統ごとの最良を4枠に絞った。
+全候補の詳細は [`artifacts/reports/model_comparison.csv`](artifacts/reports/model_comparison.csv)。
+
+**M1 を採用した理由は精度ではなく解釈可能性。** 本研究の問いに答えるには
+「どの要因が、どちら向きに効くか」を示す必要がある。線形モデルは係数に符号があるため
+「人口が減る町ほど崩壊しやすい」と言えるが、木構造モデルは重要度の大きさしか出せない
+（向きを出す SHAP は計画で不使用）。評価期間の成績は採用を決めた後に一度だけ測っている。
+
+### 早期検知サブサンプル（最重要）
+
+過去3年の乗車人員変化率が **±5%以内**、つまり「見た目には横ばい」の1,447件（陽性29件）に絞った比較。
+
+| サンプル | M0 | M1 | M2 | M3 |
+|---|---:|---:|---:|---:|
+| 全サンプル（2,605件） | 0.1721 | **0.2545** | 0.2224 | 0.1993 |
+| 早期検知サブサンプル（1,447件） | **0.0815** | **0.2236** | 0.1913 | 0.1368 |
+
+横ばいの駅では過去のトレンドが情報を持たず、M0 は 0.1721 → 0.0815 に崩れる。
+一方 M1 は 0.2545 → 0.2236 を保つ。**トレンドが使えない場面で人口・立地の特徴が効いている**
+ことを示す結果で、これが発表の要になる。→ [`early_detection_table.csv`](artifacts/reports/early_detection_table.csv)
+
+### 需要統計の死角に置かれた駅：54駅
+
+崩壊確率と影響スコアがともに順位で上位25%（カットオフ414位）に入る駅。
+
+| 駅名 | 崩壊確率 | 影響スコア |
+|---|---:|---:|
+| 東大館 | 0.937 | 0.460 |
+| 大館 | 0.871 | 0.456 |
+| 大湊 | 0.952 | 0.412 |
+| 青海川 | 0.718 | 0.401 |
+| 本八戸 | 0.877 | 0.371 |
+
+全54駅は [`blind_spot_stations.csv`](artifacts/reports/blind_spot_stations.csv)、
+象限の内訳（死角54 / 崩壊リスクのみ360 / 影響のみ360 / その他884）は
+[`scatter_quadrants.csv`](artifacts/reports/scatter_quadrants.csv)。
+
+### 感度分析
+
+被災路線の駅を丸ごと除いて再学習しても、`y_collapse30` の PR-AUC はほとんど動かない。
+
+| モデル | 全駅 | 震災路線を除外 | 差 |
+|---|---:|---:|---:|
+| M1 Elastic Net | 0.2545 | 0.2587 | +0.0042 |
+| M0 トレンド規則 | 0.1721 | 0.1783 | +0.0062 |
+| M2 XGBoost | 0.2224 | 0.2056 | −0.0168 |
+
+閾値を20% / 40% / 3年連続減少に変えた場合も併せて
+[`sensitivity.csv`](artifacts/reports/sensitivity.csv) に記録している。
+**モデルが震災の痕跡を学習しているわけではない**ことの裏付けになる。
+
+---
+
+## 分析の設計
+
+### 中核の定義
+
+```
+share(i, t)        = riders(i, t) / Σ_j riders(j, t)
+y_collapse30(i, t) = 1 if share(i, t+5) / share(i, t) < 0.70 else 0
+
+需要統計の死角      = pred_rank 上位25% かつ impact_rank 上位25%
+早期検知サブサンプル = 基準年度 t で過去3年の乗車人員変化率が ±5% 以内の駅
+```
+
+人数の増減ではなく**シェア**で見るのは、全体が縮む中で相対的に落ちた駅を捉えるため。
+補助的に 20% / 40% / 3年連続減少の目的変数も作り、感度分析に使う。
+
+### 時間分割
+
+1サンプルは **駅 × 基準年度** で、判定に5年先を使うため6年分のデータを消費する。
+分割は基準年度で切る。**ランダム分割は使わない**（同じ駅の隣接年が学習と評価に分かれ、
+モデルが「予測」ではなく「記憶」で高得点を取れてしまうため）。
+
+```
+基準年度  2000 ────────── 2009 │ 2010 │ 2011 │ 2012 ── 2014
+判定年度  2005 ────────── 2014 │ 2015 │ 2016 │ 2017 ── 2019
+          └──── 学習 ────────┘  └探索┘ └選択┘ └── 評価 ──┘
+             6,749件            893件   888件      2,605件
+             陽性250            陽性28  陽性27     陽性101
+```
+
+| 分割 | 役割 |
+|---|---|
+| 学習 2000〜2009 | パターンの学習 |
+| 探索 2010 | ハイパーパラメータの決定 |
+| 選択 2011 | 系統ごとの代表モデルの決定（`model_selection_basis: 2011 tune_select PR-AUC`） |
+| **評価 2012〜2014** | **最終評価に一度だけ**。モデル・閾値の選び直しには使わない |
+
+教師ラベルは **14,254件**（駅×基準年度、崩壊 4.0%）、特徴量は **36列**。
+基準年度を2000〜2014に限る理由は、1999年度が上位100駅しか公表されておらずシェアの分母が
+他年度と比較できないこと、および t+5 が2019年度以内に収まりコロナ期に触れないこと。
+
+---
+
+## データと出典
+
+### 予測用（担当A）
+
+| データ | 用途 | 出典 |
+|---|---|---|
+| 各駅の乗車人員 | 教師ラベル・利用特徴量 | JR東日本「各駅の乗車人員」 |
+| 鉄道・行政区域 | 駅マスタ、空間結合の起点 | 国土数値情報 N02-19 / N03 |
+| 国勢調査（人口・年齢・通勤） | 人口特徴量 | e-Stat（1995 / 2000 / 2005 / 2010年） |
+| 学校・医療・事業所 | 地域の施設特徴量 | e-Stat 社会・人口統計体系（年次） |
+
+**時点規則：基準年度 t で使えるのは、t の時点で公表済みのデータだけ。**
+国勢調査は10月実施・翌年公表なので、2010年国調は**基準年度2011から**使う。
+この規則は `station_collapse.population.census_for_base_year` に実装され、テストで固定してある。
+
+### 影響スコア用（担当B）
+
+| データ | 用途 | 出典 |
+|---|---|---|
+| 避難所 | 防災 | 国土地理院 指定避難所 |
+| 病院 | 防災・生活 | 厚生労働省 医療機能情報提供制度 |
+| 行政施設・道路・危険区域・港湾 | 防災・物流 | 国土数値情報 P05 / N13 / N10 / A33 / C02 ほか |
+| 高齢者・学生人口 | 生活アクセス | 2020年国勢調査 500mメッシュ |
+| 貨物駅・時刻表 | 物流接続 | 国土数値情報 P31 / JR貨物 |
+
+生データ **191ファイル**を SHA-256 で照合し、`data/reference/impact_source_lock.json` で固定している。
+
+詳細は [`docs/prediction-pipeline.md`](docs/prediction-pipeline.md)（担当A）と
+[`docs/impact-data-pipeline.md`](docs/impact-data-pipeline.md)（担当B）。
+
+---
+
+## 影響スコアの構成（担当B）
+
+各項目を「大きいほど社会的影響が大きい」向きに0〜1化し、3分類の平均をさらに等重みで平均する。
+
+| 分類 | 項目 |
+|---|---|
+| 生活アクセス `impact_life` | 高齢者人口、学生人口、次駅までの距離、代替バスなし |
+| 防災 `impact_disaster` | 重要施設数（避難所＋病院＋行政施設）、並行道路なし、危険区域通過、緊急輸送道路接続、経路独立性 |
+| 物流 `impact_logistics` | 貨物運行、貨物駅・港湾接続、トラック代替不可 |
+
+重みの恣意性に対しては**非負制約付きPCA第1主成分**でも算出し、
+[`impact_pca.csv`](data/processed/impact_pca.csv) に別ファイルとして出す
+（固定契約にPCA列を足さない）。両者の右上象限の重なりは
+`scripts/compare_impact_methods.py` で件数とJaccard係数として出力する。
+
+算出規則は [`docs/impact-score.md`](docs/impact-score.md)。
+
+---
+
+## リポジトリ構成
+
+| ディレクトリ | 中身 |
+|---|---|
+| `src/station_collapse/` | 中核ロジック。契約検証・空間結合・駅マスタ・乗車人員パース・特徴量・地理・人口・モデリング・影響スコア |
+| `scripts/` | 実行可能なCLI（取得 → 整形 → 学習 → 図 → 検証 → スライド生成） |
+| `data/processed/` | 成果物CSV。`pred.csv` `impact.csv` `labels.csv` `station_master.csv` ほか |
+| `data/reference/` | 固定した参照テーブル（別名表・廃止駅クロスウォーク・被災路線・出典ロック） |
+| `artifacts/reports/` | モデル比較・早期検知表・感度分析・監査表 |
+| `artifacts/figures/` | 特徴量重要度・モデル比較・2軸散布図のPNG |
+| `presentation/` | Web発表スライド13枚（`index.html`）と発表原稿 |
+| `tests/` | 134件。契約・欠損処理・時点規則・象限規則などを固定 |
+| `docs/` | 設計と出典の記録 |
+| `contracts/` | `pred.csv` / `impact.csv` の固定列契約 |
+
+### 出力契約
+
+担当A・Bの唯一の接点。この2ファイルの形が合っていれば互いの中身を見なくてよい。
+
+```
+pred.csv    station_id, collapse_prob, pred_rank
+impact.csv  station_id, impact_score, impact_rank, impact_life, impact_disaster, impact_logistics
+```
+
+いずれも1,658駅ちょうど。`station_id` は駅マスタと完全一致し、順位はスコア降順と整合する
+（同点は `station_id` 昇順で決定的に分ける）。詳細は
+[`docs/shared-foundation.md`](docs/shared-foundation.md)。
+
+---
+
+## 発表スライド（13枚）
+
+| # | タイトル | 内容 |
+|---|---|---|
+| 1 | 表紙 | 研究テーマと2軸の考え方 |
+| 2 | 問題提起 | 津軽線・蟹田駅。輸送密度だけでは存廃が議論されやすい |
+| 3 | いまの判断基準 | 2,000人/日・1,000人/日という現場の目安（法律の基準ではない） |
+| 4 | 2軸で駅を評価する | 崩壊リスク（機械学習）× 社会的影響（GIS） |
+| 5 | 研究の流れ | データから2軸散布図までのフロー図 |
+| 6 | データと出典 | 予測用と影響スコア用を分けて提示 |
+| 7 | 利用崩壊の定義 | シェア定義、基準年度2000〜2014、欠測は0埋めせず除外 |
+| 8 | モデル比較と採用 | 11種を4枠で比較。**採用は精度でなく解釈可能性** |
+| 9 | 結果① 係数の解釈 | 診療所数、接続路線数、人口変化率などが上位 |
+| 10 | 結果② 2軸散布図 | 1,658駅をプロット。右上に死角54駅 |
+| 11 | 考察 | 乗車人員だけでは優先して守るべき駅が見えない |
+| 12 | 遠隔集約型鉄道 | IOWN APN の活用。青森2病院・約30km・遅延0.28msの実証 |
+| 13 | 鉄道への応用 | 運行支援センターとのAPN接続、JR九州SSSを先行事例に |
+
+散布図はD3のインタラクティブ表示で、読み込めない環境ではPNGに自動フォールバックする。
+ローカル確認とRenderへのデプロイ手順は [`presentation/README.md`](presentation/README.md)。
+発表原稿は [`presentation/script-7min.md`](presentation/script-7min.md)（約7分）。
+
+---
+
+## 再現手順
+
+### 検証だけ実行する
+
+取得・整形・契約検証は Python 標準ライブラリだけで動く。
 
 ```bash
 PYTHONPATH=src python -m unittest discover -s tests -v
 ```
 
-## 予測パイプライン（担当A）
+### 環境
 
-学習だけは外部ライブラリを使うため、既存環境を再利用する venv を作る。
+学習には外部ライブラリを使うため、既存環境を再利用する venv を作る。
 
 ```bash
 python -m venv --system-site-packages .venv
 .venv/bin/pip install lightgbm xgboost catboost pyshp
 ```
 
-e-Stat から人口を取る場合は、無料のアプリケーションIDを `.env` に置く（gitignore 済み）。
+e-Stat から人口を取る場合は無料のアプリケーションIDを `.env` に置く（gitignore 済み）。
 
 ```bash
 echo 'ESTAT_APP_ID=<your id>' > .env
 ```
 
+### 一気通貫で実行する
+
 ```bash
-python scripts/download_ridership.py            # 取得（低速・再開可能）
-python scripts/build_ridership_labels.py        # パネルとラベル
-# または外部CSVから:
-python scripts/build_ridership_labels.py --csv-root /path/to/passenger_by_year
-python scripts/build_geography.py               # 静的な地理特徴量
-python scripts/assign_municipality_history.py   # 国調時点の市区町村コード
-.venv/bin/python scripts/train_models.py        # 11候補の比較と pred.csv
-.venv/bin/python scripts/make_figures.py        # 重要度・比較の図
-python scripts/validate_contract.py pred data/processed/pred.csv
-# 散布図（担当Bの impact.csv 到着後）:
-.venv/bin/python scripts/make_scatter.py --impact data/processed/impact.csv
-python3 scripts/validate_handoff.py data/processed/pred.csv data/processed/impact.csv
-python3 scripts/build_web_slides.py           # Web発表スライド（13枚）
+python3 scripts/run_pipeline.py                         # 取得から pred.csv まで
+python3 scripts/run_pipeline.py --skip-download         # 取得済みHTMLを使う
+python3 scripts/run_pipeline.py --csv-root <年次CSVのパス>  # 外部CSVから
 ```
 
-出力は `artifacts/reports/`（モデル比較、早期検知の2段表、感度分析、監査表）と
-`artifacts/figures/`。Webスライドは [`presentation/`](presentation/)（`index.html` をブラウザで開くか `python3 -m http.server`）。**Render へのデプロイ手順**は [`presentation/README.md`](presentation/README.md#render-デプロイ) を参照。
+`run_pipeline.py` は 取得 → ラベル → 地理 → 市区町村履歴 → 学習 → 図 → 感度分析 → 契約検証 →
+（`impact.csv` があれば）散布図 の順に連鎖し、途中経過を `artifacts/pipeline.log` に残す。
+
+### 個別に実行する
+
+```bash
+python3 scripts/download_ridership.py           # 乗車人員（Wayback優先・再開可能）
+python3 scripts/build_ridership_labels.py       # パネルとラベル
+python3 scripts/build_geography.py              # 静的な地理特徴量
+python3 scripts/assign_municipality_history.py  # 国調時点の市区町村コード
+.venv/bin/python scripts/train_models.py        # 11候補の比較と pred.csv
+.venv/bin/python scripts/make_figures.py        # 重要度・比較の図
+.venv/bin/python scripts/run_sensitivity.py     # 感度分析
+
+# 担当B
+python3 scripts/build_impact_indicators.py      # 駅別属性
+python3 scripts/build_impact.py                 # impact.csv と impact_pca.csv
+
+# 受け渡しと発表
+python3 scripts/validate_contract.py pred data/processed/pred.csv
+python3 scripts/validate_handoff.py data/processed/pred.csv data/processed/impact.csv
+.venv/bin/python scripts/make_scatter.py --impact data/processed/impact.csv
+python3 scripts/build_web_slides.py             # Web発表スライド13枚
+```
+
+---
+
+## 設計上の重要な判断
+
+### 1. 乗車人員の0埋めは禁止
+
+東日本大震災の運休で乗車人員が非掲載の期間がある。ここを0で埋めると被災駅がすべて
+「崩壊」ラベルになり、モデルは「東北にあること」を学習してしまう。
+**t 〜 t+5 の6年間に1年でも欠測があるサンプルは除外する。**
+
+同じ形の罠が三セク移管にもある。新幹線開業で青い森鉄道などへ移管された駅は移管年度以降
+JR東日本のデータから消えるため、0埋めすれば同様に誤ラベルされる。上の除外規則が両方を守る。
+移管駅が崩壊ラベルにならないことはテストで固定してある。
+
+### 2. 特徴量側の欠損は0埋め＋フラグ（目的変数側とは別物）
+
+人口や施設数が引けない場合は0で埋めたうえで `pop_missing` などのフラグを立てる。
+行ごと落とすと合併した農村部が系統的に消えるため。
+これは**目的変数の計算元を捏造する行為ではなく、説明変数の欠測をモデルに明示する処理**である。
+
+### 3. 平成の大合併への対処
+
+市区町村コードは1995→2010で3,430→1,968に減る。駅の現行コードで1995年国調に当てると
+**78%しか一致せず、脱落するのは合併した農村部＝本研究の対象そのもの**になる。
+
+各国調時点の N03 行政区域（1995 / 2000 / 2005 / 2010年版）に駅を空間結合して当時のコードを付与し、
+**全4国調年で 1,658/1,658 駅が一致**する状態にした。前後でコードが変わった場合は
+人口変化率を出さず欠損フラグを立てる（合併を人口増加と読み違えないため）。
+
+### 4. モデルの採用は精度ではなく解釈可能性
+
+正しい選択基準（2011年 tune_select）では M2 XGBoost が 0.3410 で M1 の 0.1401 を上回る。
+それでも M1 を採用しているのは、研究の問いが「どの要因がどちら向きに効くか」を要求するため。
+**評価期間（2012〜2014）を見てモデルを選ぶことはしていない。**
+
+### 5. 象限は絶対値ではなく順位で切る
+
+確率0.5以上などの絶対値で切ると、モデル出力が全体的に低かった場合に右上象限が空になり、
+提案が空振りする。順位（上位25%）なら必ず駅が入る。
+
+---
+
+## 既知の限界
+
+- **駅周辺1km人口は市区町村人口で代用している。** 国勢調査のメッシュ統計は e-Stat の標準APIで
+  提供されておらず、統計GISの別経路が必要なため（計画§8が認める縮退案）。
+- **若年純流出率は作れていない。** 住民基本台帳人口移動報告の市区町村別データは2010年以降しかなく、
+  学習期間（基準年度2000〜2009）に存在しない。学習に無く評価にだけある特徴量は使えないため、
+  代わりに国勢調査の通勤流動（他県通勤率など）で流出の一部を捉えている。
+- **`disaster_flag` は路線単位**のため、常磐線であれば東京近郊の駅にも立つ。感度分析専用で
+  特徴量には使わない。
+- **影響スコアの並行道路・貨物判定は幾何的な照合であり、経路探索ではない。**
+  `truck_substitution_possible` は1,658駅すべて1で順位に影響しない。
+- **一次資料で裏付けられない主張は使わない。** 無人駅率48.2%は全国のJR＋民鉄合算でJR東日本限定でなく、
+  「JR九州SSSでは事故対応が遅れる」は公表資料で確認できなかった。
+  検証結果は [`docs/primary-source-verification.md`](docs/primary-source-verification.md)。
+- **本分析は観察データに基づくため、因果関係を証明するものではない。**
+
+外部レビューで挙がった指摘とその対応は [`docs/review-findings.md`](docs/review-findings.md)。
+
+---
+
+## 用語の統一
+
+成果物の文章では次の表記に揃える。
+
+| 使う | 使わない |
+|---|---|
+| 乗車人員 | 乗降客数、利用者数 |
+| 利用崩壊 | 崩壊（単独） |
+| 崩壊確率 | prob、collapse_prob（本文中） |
+| 影響スコア | impact |
+| 早期検知サブサンプル | 早期検知（単独） |
+| 需要統計の死角に置かれた駅 | 盲点駅 |
+| 基準年度 | 基準年 |
+
+結論を「東京一極集中が地方鉄道を崩壊させた」とは書かない。
+遠隔化は「必要人数を減らす」のではなく「**配置の制約を外す**」と表現する。

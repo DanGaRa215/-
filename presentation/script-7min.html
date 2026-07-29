@@ -441,5 +441,270 @@ style="text-align: left;">青森2病院・約30km・遅延0.28ms（2025年）</t
 </tr>
 </tbody>
 </table>
+<hr />
+<h2 id="スライド8-質疑用の詳細説明">スライド8　質疑用の詳細説明</h2>
+<p>発表では7分用の原稿どおり簡潔に話す。突っ込まれたとき用に、ここで手順・数値・想定質問を整理する。</p>
+<h3 id="このスライドで言いたいこと3層">1.
+このスライドで言いたいこと（3層）</h3>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;">層</th>
+<th style="text-align: left;">内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>主張</strong></td>
+<td
+style="text-align: left;">採用理由は<strong>解釈可能性</strong>（要因の向きが言えるか）。研究の問いに答えるため</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>手続き</strong></td>
+<td
+style="text-align: left;"><strong>評価期間（2012〜2014年）は選定に使わない</strong>。決めたあとに一度だけ成績を測る</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>裏付け</strong></td>
+<td style="text-align: left;">それでも評価・早期検知では M1
+は単純ルールを大きく上回り、4枠の差も小さい</td>
+</tr>
+</tbody>
+</table>
+<p>右の棒グラフは<strong>採用後の評価</strong>。「一番高い棒だから
+M1」ではない、と必ず区別する。</p>
+<hr />
+<h3 id="モデル選びは二段階質疑で正直に言う">2.
+モデル選びは二段階（質疑で正直に言う）</h3>
+<p><strong>段階A —
+散布図・係数に使う出力をどの枠にするか（研究上の採用）</strong></p>
+<ul>
+<li>候補：単純ルール（M0）、線形（M1）、木（M2）、その他（M3）</li>
+<li><strong>採用したのは
+M1（線形）</strong>。理由は精度ではなく、係数の<strong>符号</strong>で「どの要因がどちら向きに効くか」を示せるから</li>
+<li>木構造（M2
+など）は重要度の大きさは出せても、向きまではそのままでは言いにくい（本研究では
+SHAP 等は使わない）</li>
+<li><code>pred.csv</code> も M1 の崩壊確率を出力する設計</li>
+</ul>
+<p><strong>段階B —
+各枠の「代表モデル」をどう決めるか（実装・調整期間）</strong></p>
+<ul>
+<li>11候補を学習し、<strong>4枠それぞれで代表を1つ</strong>選んで比較表・棒グラフに載せる</li>
+<li><strong>2010年（tune_search）</strong>：ハイパーパラメータ探索（評価年は未使用）</li>
+<li><strong>2011年（tune_select）</strong>：枠内の代表選びに
+<strong>PR-AUC</strong> を使用（例：線形枠では elasticnet、木枠では
+xgboost）</li>
+<li><strong>2012〜2014年（eval）</strong>：上記が決まった<strong>後に</strong>、全枠の成績を一度だけ報告</li>
+</ul>
+<p>つまり質疑では次のように言い分ける。</p>
+<blockquote>
+<p>「<strong>線形枠を最終出力に使う</strong>のは解釈可能性のため。<strong>枠の中でどの線形モデルにするか</strong>は
+2011
+年の調整データで決めている。評価期間の数字で枠を選んだわけではない。」</p>
+</blockquote>
+<p>2011年の調整 PR-AUC では木枠（xgboost 約
+0.34）の方が線形より高いが、<strong>最終採用は研究目的（向きが言えるか）で線形を選んだ</strong>、と説明する。</p>
+<hr />
+<h3 id="時間分割基準年度">3. 時間分割（基準年度）</h3>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;">分割</th>
+<th style="text-align: left;">基準年度の目安</th>
+<th style="text-align: right;">件数（ラベル）</th>
+<th style="text-align: left;">用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">学習</td>
+<td style="text-align: left;">2000〜2009</td>
+<td style="text-align: right;">6,749</td>
+<td style="text-align: left;">モデル学習</td>
+</tr>
+<tr>
+<td style="text-align: left;">調整（探索）</td>
+<td style="text-align: left;">2010</td>
+<td style="text-align: right;">893</td>
+<td style="text-align: left;">ハイパーパラメータ</td>
+</tr>
+<tr>
+<td style="text-align: left;">調整（選定）</td>
+<td style="text-align: left;">2011</td>
+<td style="text-align: right;">888</td>
+<td style="text-align: left;">枠内代表の選定</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>評価</strong></td>
+<td style="text-align: left;"><strong>2012〜2014</strong></td>
+<td style="text-align: right;"><strong>2,605</strong>（陽性101）</td>
+<td style="text-align: left;"><strong>採用後の成績のみ</strong></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>教師ラベル全体：<strong>14,254件</strong>＝駅×基準年度（崩壊約4%）。学習6,749件と混同しない</li>
+<li><strong>ランダム分割はしない</strong>（時系列を守る）</li>
+</ul>
+<hr />
+<h3 id="枠の代表と-pr-auc評価期間20122014年">4. 4枠の代表と
+PR-AUC（評価期間・2012〜2014年）</h3>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;">枠</th>
+<th style="text-align: left;">代表モデル</th>
+<th style="text-align: right;">PR-AUC（全サンプル）</th>
+<th style="text-align: left;">備考</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">M0</td>
+<td style="text-align: left;">過去3年トレンド規則</td>
+<td style="text-align: right;">0.1721</td>
+<td style="text-align: left;">ベースライン</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>M1</strong></td>
+<td style="text-align: left;"><strong>Elastic Net
+ロジスティック</strong></td>
+<td style="text-align: right;"><strong>0.2545</strong></td>
+<td style="text-align: left;"><strong>採用・散布図の横軸</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;">M2</td>
+<td style="text-align: left;">XGBoost</td>
+<td style="text-align: right;">0.2224</td>
+<td style="text-align: left;">木枠代表</td>
+</tr>
+<tr>
+<td style="text-align: left;">M3</td>
+<td style="text-align: left;">MLP</td>
+<td style="text-align: right;">0.1993</td>
+<td style="text-align: left;">その他枠代表</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>評価期間では M1
+が4枠中最高だが、<strong>採用理由には使っていない</strong></li>
+<li>4枠の範囲は
+<strong>0.1721〜0.2545</strong>。「解釈できる手法を選んでも、成績の代償は小さい」根拠</li>
+</ul>
+<p>11候補全体では eval PR-AUC がより高い木（例：extra_trees 約
+0.29）もあるが、<strong>発表の4枠比較には「枠代表」だけ</strong>を載せている。</p>
+<hr />
+<h3 id="早期検知サブサンプル5">5. 早期検知サブサンプル（±5%）</h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">枠</th>
+<th style="text-align: right;">PR-AUC（早期検知）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">M0 単純ルール</td>
+<td style="text-align: right;">0.0815</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>M1</strong></td>
+<td style="text-align: right;"><strong>0.2236</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;">M2</td>
+<td style="text-align: right;">0.1913</td>
+</tr>
+<tr>
+<td style="text-align: left;">M3</td>
+<td style="text-align: right;">0.1368</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>1,447件</strong>＝3年間の乗車人員変化率が
+<strong>±5%以内</strong>（まだ大きく減っていない駅）</li>
+<li>陽性は29件程度と少ないが、<strong>単純ルール 0.08 → M1 0.22</strong>
+の差は研究の副次メッセージ</li>
+<li>意味：「人数がまだ動いていない段階でも、人口・立地の特徴が効く可能性」</li>
+</ul>
+<hr />
+<h3 id="pr-auc-の説明30秒版">6. PR-AUC の説明（30秒版）</h3>
+<ul>
+<li><strong>Precision–Recall
+曲線の下面積</strong>（0〜1、高いほど良い）</li>
+<li>崩壊は全体の約<strong>4%</strong>と少ない（不均衡）ため、正解率だけでは「全部ノー崩壊」で高く見える</li>
+<li>PR-AUC
+は<strong>少数の崩壊をどれだけ見逃さず当てられるか</strong>の比較に向く</li>
+<li><strong>0.25前後</strong>は「非常に高精度」ではない。絶対値を盛らず、「ベースラインよりマシ」「枠間で大差ない」と述べる</li>
+</ul>
+<hr />
+<h3 id="想定質問と答え方">7. 想定質問と答え方</h3>
+<p><strong>Q. 評価期間で一番 PR-AUC が高いのは M1 なのに、偶然では？
+精度で選んだのでしょ？</strong></p>
+<blockquote>
+<p>評価期間は<strong>選定に使っていません</strong>。採用は解釈可能性で、線形枠を選ぶのは<strong>分析の問い</strong>（向きが言えるか）のためです。評価で
+M1
+が高かったのは<strong>採用後の確認</strong>で、代償が小さいことを示す材料です。</p>
+</blockquote>
+<p><strong>Q.
+調整期間（2011年）では木の方がスコアが高いのでは？</strong></p>
+<blockquote>
+<p>枠内代表の選びでは、2011年の PR-AUC
+で木枠は線形より高いです。ただし<strong>最終的に scatter
+に載せるのは線形枠</strong>と、研究目的で決めています。精度最大ではなく、<strong>係数で説明する</strong>ためです。</p>
+</blockquote>
+<p><strong>Q. なぜ SHAP や木の重要度で向きを出さないのか？</strong></p>
+<blockquote>
+<p>本研究の主結果は<strong>係数の解釈</strong>と<strong>2軸散布図</strong>です。線形なら符号付き係数がそのまま「向き」になり、説明が一貫します。SHAP
+は今回の範囲外としました。</p>
+</blockquote>
+<p><strong>Q. 14,254件と 2,605件の違いは？</strong></p>
+<blockquote>
+<p>14,254は<strong>全教師ラベル</strong>（駅×基準年度）。2,605は<strong>評価期間だけ</strong>の件数です。学習は
+2000〜2009 の 6,749件など、分割ごとに数が違います。</p>
+</blockquote>
+<p><strong>Q. 早期検知 ±5% とは？</strong></p>
+<blockquote>
+<p>直近3年で乗車人員の変化率が ±5%
+以内の駅。まだ崩壊の兆候が数値に出ていない層で、モデルがベースラインより効くかを見ています。</p>
+</blockquote>
+<p><strong>Q. 絶対値 0.25 って低くない？</strong></p>
+<blockquote>
+<p>はい、予測が難しい不均衡データです。本研究の主目的は<strong>精度競争</strong>ではなく、<strong>解釈と影響スコアの2軸</strong>で駅を再評価することです。PR-AUC
+は「使っても害が小さい」ことの確認に留めます。</p>
+</blockquote>
+<p><strong>Q. 因果関係は言える？</strong></p>
+<blockquote>
+<p>いいえ。観察データの予測モデルです。「人口減少と崩壊が<strong>関連</strong>」までは係数で述べられますが、因果の証明はしていません（結論スライドでも同趣旨）。</p>
+</blockquote>
+<hr />
+<h3 id="発表時の話し方再掲">8. 発表時の話し方（再掲）</h3>
+<ol type="1">
+<li>4枠比較 → <strong>解釈可能性で M1
+採用</strong>（問い・符号・次スライドの係数へ）</li>
+<li><strong>右の注記</strong>（または口頭）：調整期間で手続きを決め、評価期間は使わない</li>
+<li><strong>Space</strong>：「ここからは<strong>採用後の確認</strong>」→
+0.17〜0.25、早期検知 0.22 vs 0.08</li>
+<li>次スライド：「係数の中身を見ます」</li>
+</ol>
 </body>
 </html>
