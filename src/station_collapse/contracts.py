@@ -98,7 +98,7 @@ def _validate_csv(
             )
 
         station_ids: set[str] = set()
-        scored_ranks: list[tuple[float, int, int]] = []
+        scored_ranks: list[tuple[str, float, int, int]] = []
         for line_number, row in enumerate(reader, start=2):
             if None in row or any(value is None for value in row.values()):
                 raise ValueError(
@@ -148,39 +148,32 @@ def _validate_csv(
                 raise ValueError(
                     f"line {line_number}: {contract.rank_column} must be positive"
                 )
-            scored_ranks.append((float_values[contract.score_column], rank, line_number))
+            scored_ranks.append(
+                (station_id, float_values[contract.score_column], rank, line_number)
+            )
 
     row_count = len(scored_ranks)
     if row_count == 0:
         raise ValueError("contract CSV must contain at least one data row")
-    for _, rank, line_number in scored_ranks:
-        if rank > row_count:
-            raise ValueError(
-                f"line {line_number}: {contract.rank_column} must not exceed "
-                f"the row count ({row_count})"
-            )
-    if min(rank for _, rank, _ in scored_ranks) != 1:
-        raise ValueError(f"{contract.rank_column} must start at 1")
-
-    highest_rank_from_better_scores = 0
-    index = 0
-    scored_ranks.sort(key=lambda item: item[0], reverse=True)
-    while index < row_count:
-        score = scored_ranks[index][0]
-        group: list[tuple[float, int, int]] = []
-        while index < row_count and scored_ranks[index][0] == score:
-            group.append(scored_ranks[index])
-            index += 1
-        for _, rank, line_number in group:
-            if rank <= highest_rank_from_better_scores:
-                raise ValueError(
-                    f"line {line_number}: {contract.rank_column} is inconsistent "
-                    f"with descending {contract.score_column}"
-                )
-        highest_rank_from_better_scores = max(
-            highest_rank_from_better_scores,
-            *(rank for _, rank, _ in group),
+    if any(rank > row_count for _, _, rank, _ in scored_ranks):
+        raise ValueError(
+            f"{contract.rank_column} must not exceed the CSV row count"
         )
+    if min(rank for _, _, rank, _ in scored_ranks) != 1:
+        raise ValueError(f"{contract.rank_column} must start at 1")
+    expected_ranks = {
+        station_id: rank
+        for rank, (station_id, _, _, _) in enumerate(
+            sorted(scored_ranks, key=lambda item: (-item[1], item[0])), start=1
+        )
+    }
+    for station_id, _, actual_rank, line_number in scored_ranks:
+        if actual_rank != expected_ranks[station_id]:
+            raise ValueError(
+                f"line {line_number}: {contract.rank_column} must be a "
+                f"consecutive descending {contract.score_column} rank with "
+                "station_id as the tie-breaker"
+            )
 
     return station_ids
 
@@ -193,7 +186,14 @@ def validate_csv(
 ) -> int:
     """Validate an output CSV and return its number of data rows."""
     valid_station_ids = load_station_ids(station_master)
-    return len(_validate_csv(path, contract_name, valid_station_ids))
+    station_ids = _validate_csv(path, contract_name, valid_station_ids)
+    if station_ids != valid_station_ids:
+        missing = sorted(valid_station_ids - station_ids)
+        raise ValueError(
+            "contract CSV must contain every station in the station master; "
+            f"missing={missing[:10]}"
+        )
+    return len(station_ids)
 
 
 def validate_handoff(
@@ -215,5 +215,16 @@ def validate_handoff(
         if impact_only:
             details.append(f"impact only: {', '.join(impact_only[:5])}")
         raise ValueError("pred and impact station sets differ (" + "; ".join(details) + ")")
-
+    if pred_station_ids != valid_station_ids:
+        missing = sorted(valid_station_ids - pred_station_ids)
+        raise ValueError(
+            "pred.csv must contain every station in the station master; "
+            f"missing={missing[:10]}"
+        )
+    if impact_station_ids != valid_station_ids:
+        missing = sorted(valid_station_ids - impact_station_ids)
+        raise ValueError(
+            "impact.csv must contain every station in the station master; "
+            f"missing={missing[:10]}"
+        )
     return len(pred_station_ids)

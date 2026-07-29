@@ -7,3 +7,4 @@ data/raw/
 .env
 catboost_info/
 data/raw/estat/
+data/interim/

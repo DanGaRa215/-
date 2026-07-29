@@ -1,0 +1,40 @@
+municipality,facility_name,address,lat,lon,source_url,coordinate_source
+新潟県津南町,旧外丸保育園,外丸丙1153番地1,37.032376,138.656633,https://www.town.tsunan.niigata.jp/uploaded/attachment/1517.pdf,MLIT P02-06 official public-facility point
+新潟県津南町,旧外丸小学校体育館、グラウンド,外丸丙1174番地,37.029666,138.652713,https://www.town.tsunan.niigata.jp/uploaded/attachment/1517.pdf,MLIT P02-06 official public-facility point
+新潟県阿賀町,あが野ニュータウン集会所（あが野北）,あが野北3530-83,37.7154531,139.37730185,https://www.pref.niigata.lg.jp/uploaded/attachment/487327.pdf,Yahoo Map / Zenrin exact facility point
+新潟県阿賀町,ふるさと交流川屋敷,津川3501-1,37.6840496,139.453501,https://www.pref.niigata.lg.jp/uploaded/attachment/487327.pdf,OpenStreetMap exact facility point
+新潟県阿賀町,三川小中学校体育館,白崎2500-1,37.710369,139.382812,https://www.pref.niigata.lg.jp/uploaded/attachment/487327.pdf,MLIT P02-06 official public-facility point
+新潟県阿賀町,向鹿瀬ゆずり葉センター,向鹿瀬1373-2,37.700062,139.481934,https://www.town.aga.niigata.jp/material/files/group/3/453_03.pdf,GSI address search (address representative point)
+新潟県阿賀町,文化福祉会館,津川2136,37.6799401,139.4504075,https://www.pref.niigata.lg.jp/uploaded/attachment/487327.pdf,OpenStreetMap exact facility point
+新潟県阿賀町,旧鹿瀬小学校体育館,向鹿瀬2036,37.699355,139.488415,https://www.pref.niigata.lg.jp/uploaded/attachment/487327.pdf,MLIT P02-06 official public-facility point
+新潟県阿賀町,津川小学校体育館,津川3234,37.681551,139.452113,https://www.pref.niigata.lg.jp/uploaded/attachment/487327.pdf,MLIT P02-06 official public-facility point
+新潟県阿賀町,狐の嫁入り屋敷,津川3501-1,37.6837747,139.4537088,https://www.pref.niigata.lg.jp/uploaded/attachment/487327.pdf,OpenStreetMap exact facility point
+新潟県阿賀町,白崎集会所,白崎406-1,37.710434,139.385513,https://www.town.aga.niigata.jp/material/files/group/3/453_07.pdf,GSI address search (address representative point)
+新潟県阿賀町,若者コミュニティセンター,向鹿瀬1777,37.700062,139.481934,https://www.town.aga.niigata.jp/material/files/group/3/453_03.pdf,GSI address search (address representative point)
+新潟県阿賀町,角島集落開発センター,角島64-1,37.68791686500866,139.44798456277664,https://www.town.aga.niigata.jp/material/files/group/3/453_01.pdf,MLIT P05-22 official point
+新潟県阿賀町,阿賀町地域活動総合支援センターたんぽぽ,津川3268-2,37.68056473,139.45328344,https://www.pref.niigata.lg.jp/uploaded/attachment/487327.pdf,Yahoo Map / Zenrin exact facility point
+新潟県阿賀町,五十島集会所,五十島852,37.7142932,139.3539028,https://www.pref.niigata.lg.jp/uploaded/attachment/487327.pdf,Google Maps exact facility point linked by Aga Tourism Association
+新潟県阿賀町,五十島寿会館,五十島257-2,37.715184,139.353563,https://www.pref.niigata.lg.jp/uploaded/attachment/487327.pdf,MLIT P02-06 official public-facility point
+新潟県阿賀町,とよみ会館,豊実乙1082-6,37.6805233,139.5763433,https://www.pref.niigata.lg.jp/uploaded/attachment/487327.pdf,Aga official hazard-map point at Toyomi Station
+新潟県阿賀町,旧豊実保育園,豊実戊7,37.683872,139.585866,https://www.pref.niigata.lg.jp/uploaded/attachment/487327.pdf,MLIT P02-06 official public-facility point
+東京都奥多摩町,古里小学校,小丹波75,35.81504345,139.15086505,https://www.town.okutama.tokyo.jp/material/files/group/4/hinansaki_hinannonagare_hinansakiichiran.pdf,GSI address search public-facility point (dataSource=3)
+東京都奥多摩町,奥多摩文化会館,小丹波82,35.81530249655733,139.1499159007872,https://www.town.okutama.tokyo.jp/material/files/group/4/hinansaki_hinannonagare_hinansakiichiran.pdf,MLIT P05-22 official point
+東京都奥多摩町,奥多摩町福祉会館,氷川199-ロ,35.80882076168935,139.09730639550114,https://www.town.okutama.tokyo.jp/material/files/group/4/hinansaki_hinannonagare_hinansakiichiran.pdf,MLIT P05-22 official point
+東京都奥多摩町,寸庭集会所,小丹波911,35.818459,139.148499,https://www.town.okutama.tokyo.jp/material/files/group/4/hinansaki_hinannonagare_hinansakiichiran.pdf,GSI address search (address representative point)
+東京都奥多摩町,小丹波コミュニティセンター,小丹波501,35.818459,139.148499,https://www.town.okutama.tokyo.jp/material/files/group/4/hinansaki_hinannonagare_hinansakiichiran.pdf,GSI address search (address representative point)
+東京都奥多摩町,小丹波上集会所,小丹波279-6,35.818459,139.148499,https://www.town.okutama.tokyo.jp/material/files/group/4/hinansaki_hinannonagare_hinansakiichiran.pdf,GSI address search (address representative point)
+東京都奥多摩町,川井生活館,川井156-4,35.817978,139.165619,https://www.town.okutama.tokyo.jp/material/files/group/4/hinansaki_hinannonagare_hinansakiichiran.pdf,GSI address search (address representative point)
+東京都奥多摩町,旧古里中学校,川井594,35.811291,139.158954,https://www.town.okutama.tokyo.jp/material/files/group/4/hinansaki_hinannonagare_hinansakiichiran.pdf,MLIT P02-06 official public-facility point
+東京都奥多摩町,旧小丹波生活館,小丹波472-2,35.818459,139.148499,https://www.town.okutama.tokyo.jp/material/files/group/4/hinansaki_hinannonagare_hinansakiichiran.pdf,GSI address search (address representative point)
+東京都奥多摩町,棚沢コミュニティセンター,棚沢409,35.81658474113444,139.127058134215,https://www.town.okutama.tokyo.jp/material/files/group/4/hinansaki_hinannonagare_hinansakiichiran.pdf,MLIT P05-22 nearby public-facility point (棚沢446)
+東京都奥多摩町,沼沢集会所,川井290-24,35.817978,139.165619,https://www.town.okutama.tokyo.jp/material/files/group/4/hinansaki_hinannonagare_hinansakiichiran.pdf,GSI address search (address representative point)
+東京都奥多摩町,白丸生活館,白丸72-6,35.813,139.113434,https://www.town.okutama.tokyo.jp/material/files/group/4/hinansaki_hinannonagare_hinansakiichiran.pdf,GSI address search (address representative point)
+神奈川県寒川町,さむかわ中央公園,宮山275,35.3750965,139.3850812,https://www.town.samukawa.kanagawa.jp/soshiki/chomin/chouminanzen/kikikanri/info/saigai_jyohou/16117.html,OpenStreetMap exact facility point
+神奈川県寒川町,一之宮小学校,一之宮7-3-1,35.36425053,139.3797511,https://www.town.samukawa.kanagawa.jp/soshiki/chomin/chouminanzen/kikikanri/info/saigai_jyohou/16117.html,GSI address search public-facility point (dataSource=3)
+神奈川県寒川町,南小学校,一之宮9-9-1,35.36158388,139.38625109,https://www.town.samukawa.kanagawa.jp/soshiki/chomin/chouminanzen/kikikanri/info/saigai_jyohou/16117.html,GSI address search public-facility point (dataSource=3)
+神奈川県寒川町,寒川中学校,一之宮3-9-1,35.36852831,139.38050113,https://www.town.samukawa.kanagawa.jp/soshiki/chomin/chouminanzen/kikikanri/info/saigai_jyohou/16117.html,GSI address search public-facility point (dataSource=3)
+神奈川県寒川町,寒川小学校,宮山934,35.37427831,139.38908445,https://www.town.samukawa.kanagawa.jp/soshiki/chomin/chouminanzen/kikikanri/info/saigai_jyohou/16117.html,GSI address search public-facility point (dataSource=3)
+神奈川県寒川町,寒川東中学校,岡田718,35.36580611,139.39180671,https://www.town.samukawa.kanagawa.jp/soshiki/chomin/chouminanzen/kikikanri/info/saigai_jyohou/16117.html,GSI address search public-facility point (dataSource=3)
+神奈川県寒川町,寒川高等学校,一之宮9-30-1,35.35986166,139.38675108,https://www.town.samukawa.kanagawa.jp/soshiki/chomin/chouminanzen/kikikanri/info/saigai_jyohou/16117.html,GSI address search public-facility point (dataSource=3)
+神奈川県寒川町,旭が丘中学校,小動933,35.38464687,139.38990273,https://www.town.samukawa.kanagawa.jp/soshiki/chomin/chouminanzen/kikikanri/info/saigai_jyohou/16117.html,GSI address search public-facility point (dataSource=3)
+神奈川県寒川町,旭小学校,倉見1675-3,35.39104227,139.38573188,https://www.town.samukawa.kanagawa.jp/soshiki/chomin/chouminanzen/kikikanri/info/saigai_jyohou/16117.html,GSI address search public-facility point (dataSource=3)

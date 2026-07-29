@@ -15,13 +15,39 @@ class ContractTest(unittest.TestCase):
         self.addCleanup(Path(temporary.name).unlink)
         return Path(temporary.name)
 
+    def _station_master(self, *station_ids: str) -> Path:
+        return self._csv(
+            "station_id\n" + "".join(f"{station_id}\n" for station_id in station_ids)
+        )
+
     def test_accepts_valid_prediction_contract(self):
         path = self._csv(
             "station_id,collapse_prob,pred_rank\n"
             "JRE_0001,0.9,1\n"
             "JRE_0002,0.2,2\n"
         )
-        self.assertEqual(validate_csv(path, "pred"), 2)
+        station_master = self._station_master("JRE_0001", "JRE_0002")
+        self.assertEqual(
+            validate_csv(path, "pred", station_master=station_master), 2
+        )
+
+    def test_rejects_valid_subset_of_station_master(self):
+        path = self._csv(
+            "station_id,collapse_prob,pred_rank\nJRE_0001,0.9,1\n"
+        )
+        station_master = self._station_master("JRE_0001", "JRE_0002")
+        with self.assertRaisesRegex(ValueError, "every station"):
+            validate_csv(path, "pred", station_master=station_master)
+
+    def test_rejects_duplicate_or_gapped_ranks_even_when_scores_tie(self):
+        path = self._csv(
+            "station_id,collapse_prob,pred_rank\n"
+            "JRE_0001,0.9,1\n"
+            "JRE_0002,0.9,1\n"
+        )
+        station_master = self._station_master("JRE_0001", "JRE_0002")
+        with self.assertRaisesRegex(ValueError, "consecutive descending"):
+            validate_csv(path, "pred", station_master=station_master)
 
     def test_rejects_extra_column(self):
         path = self._csv(
