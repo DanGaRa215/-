@@ -1,8 +1,8 @@
 {
   "records": 22956,
   "panel_rows": 34818,
-  "labels": 14354,
-  "label_exclusions": 12174,
+  "labels": 14254,
+  "label_exclusions": 12274,
   "match_audit_rows": 364,
   "parse_issues": 0,
   "years_with_data": [
@@ -29,7 +29,6 @@
     2019
   ],
   "base_years_present": [
-    1999,
     2000,
     2001,
     2002,
@@ -46,11 +45,11 @@
     2013,
     2014
   ],
-  "y_collapse30_positive_rate": 0.04472620872230737,
-  "disaster_rows": 1378,
-  "nondisaster_rows": 12976,
-  "disaster_y_collapse30_positive_rate": 0.04644412191582003,
-  "nondisaster_y_collapse30_positive_rate": 0.044543773119605425,
+  "y_collapse30_positive_rate": 0.03991861933492353,
+  "disaster_rows": 1371,
+  "nondisaster_rows": 12883,
+  "disaster_y_collapse30_positive_rate": 0.04230488694383661,
+  "nondisaster_y_collapse30_positive_rate": 0.03966467437708608,
   "inputs": {
     "station_master_sha256": "8876e9ddabdcfc6baa3ca2236c18038950a0a5c511186c006aac64625abe0424",
     "aliases_sha256": "d0fe1d1be5c9060174b07e044b41e25210888e4085d0fa40d12369c2cfa2e0aa",

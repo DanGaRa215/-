@@ -14,8 +14,11 @@ from pathlib import Path
 from typing import Any
 
 YEARS = range(1999, 2020)
-# Base years are fixed by the plan: t + 5 must land on 1999-2019.
-BASE_YEARS = range(1999, 2015)
+# The available 1999 source contains only the top 100 stations, so its total is
+# not comparable with the full-station totals from 2000 onward. Keep 1999 in the
+# panel for lookback features, but never use it as a label base year.
+INCOMPLETE_DENOMINATOR_YEARS = (1999,)
+BASE_YEARS = range(2000, 2015)
 LABEL_WINDOW = 5
 
 # Header words that identify a passenger table and its layout.
@@ -482,6 +485,15 @@ def build_labels(
     exclusions: list[dict[str, Any]] = []
     station_ids = sorted({row["station_id"] for row in panel_rows})
     for station_id in station_ids:
+        for base_year in INCOMPLETE_DENOMINATOR_YEARS:
+            exclusions.append(
+                {
+                    "station_id": station_id,
+                    "base_year": base_year,
+                    "reason": "incomplete_share_denominator",
+                    "missing_years": "",
+                }
+            )
         for base_year in BASE_YEARS:
             window_years = list(range(base_year, base_year + LABEL_WINDOW + 1))
             # Any gap in the six-year window disqualifies the sample. This is what

@@ -1,3 +1,3 @@
 sample,model0_trend_rule,model0_trend_rule_name,model1_best_linear,model1_best_linear_name,model2_best_tree,model2_best_tree_name,model3_best_other,model3_best_other_name
-全サンプル,0.1735,trend_rule,0.2533,logreg_l1,0.2813,extra_trees,0.1335,mlp
-早期検知サブサンプル(±5%),0.0816,trend_rule,0.2240,logreg_l1,0.2204,extra_trees,0.1014,mlp
+全サンプル,0.1721,trend_rule,0.2545,logreg_elasticnet,0.2224,xgboost,0.1993,mlp
+早期検知サブサンプル(±5%),0.0815,trend_rule,0.2236,logreg_elasticnet,0.1913,xgboost,0.1368,mlp

@@ -3,7 +3,7 @@
 The split is by base year, never at random: a station's own past would otherwise
 appear in training while its future sits in the test set.
 
-    train        base years 1999-2009
+    train        base years 2000-2009
     tune_search  base year  2010        hyper-parameter search
     tune_select  base year  2011        model choice and probability calibration
     eval         base years 2012-2014   touched once, for the final numbers
@@ -22,6 +22,10 @@ from typing import Any, Callable
 TARGET = "y_collapse30"
 SPLITS = ("train", "tune_search", "tune_select", "eval")
 TOP_K = 100
+# HistGradientBoosting is benchmarked, but sklearn does not expose impurity
+# feature_importances_ for it. The plan requires an impurity-importance figure
+# for the main tree slot, so it cannot represent that slot.
+MAIN_TABLE_EXCLUSIONS = {"hist_gradient_boosting"}
 
 
 @dataclass
@@ -45,6 +49,7 @@ class CandidateResult:
     accuracy: float
     fit_seconds: float
     predict_seconds: float
+    selection_pr_auc: float | None = None
     early_pr_auc: float | None = None
     early_positives: int = 0
     early_samples: int = 0
@@ -366,8 +371,10 @@ def fit_candidate(
     train: Dataset,
     tune: Dataset,
     params: dict[str, Any] | None = None,
+    *,
+    calibrate: bool = True,
 ) -> tuple[Any, list[str]]:
-    """Fit one candidate, calibrating the SVM on tune data only."""
+    """Fit one candidate, optionally calibrating the SVM on tune data."""
     import numpy as np
     from sklearn.calibration import CalibratedClassifierCV
 
@@ -394,7 +401,7 @@ def fit_candidate(
 
     model.fit(X, y)
 
-    if name == "rbf_svm":
+    if name == "rbf_svm" and calibrate:
         # SVC has no probabilities. Calibrate on the held-out tune split so the
         # score is comparable with the other candidates' collapse_prob.
         if len(np.unique(tune.y)) < 2:
@@ -451,11 +458,22 @@ def evaluate_scores(
 
 
 def select_main_table(results: list[CandidateResult]) -> dict[str, CandidateResult | None]:
-    """Narrow the field to the four slots shown in the presentation."""
+    """Choose the four presentation slots using tune-select scores only."""
 
     def best(family: str) -> CandidateResult | None:
-        members = [r for r in results if r.family == family and r.pr_auc == r.pr_auc]
-        return max(members, key=lambda r: r.pr_auc) if members else None
+        members = [
+            result
+            for result in results
+            if result.family == family
+            and result.name not in MAIN_TABLE_EXCLUSIONS
+            and result.selection_pr_auc is not None
+            and result.selection_pr_auc == result.selection_pr_auc
+        ]
+        return (
+            max(members, key=lambda result: result.selection_pr_auc)
+            if members
+            else None
+        )
 
     return {
         "model0_trend_rule": next((r for r in results if r.name == "trend_rule"), None),

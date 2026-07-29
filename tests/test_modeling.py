@@ -19,10 +19,18 @@ if HAS_NUMPY:
     from station_collapse.modeling import _balance_by_repetition
 
 
-def _result(name: str, family: str, pr_auc: float) -> CandidateResult:
+def _result(
+    name: str,
+    family: str,
+    pr_auc: float,
+    selection_pr_auc: float | None = None,
+) -> CandidateResult:
     return CandidateResult(
         name=name, family=family, pr_auc=pr_auc, recall_at_k=0.0, hits_at_k=0,
         roc_auc=0.0, accuracy=0.0, fit_seconds=0.0, predict_seconds=0.0,
+        selection_pr_auc=(
+            pr_auc if selection_pr_auc is None else selection_pr_auc
+        ),
     )
 
 
@@ -129,6 +137,29 @@ class ModelingTest(unittest.TestCase):
         self.assertEqual(table["model2_best_tree"].name, "lightgbm")
         self.assertEqual(table["model3_best_other"].name, "mlp")
 
+    def test_main_table_uses_tune_select_not_eval_score(self):
+        results = [
+            _result("random_forest", "tree", pr_auc=0.90, selection_pr_auc=0.20),
+            _result("extra_trees", "tree", pr_auc=0.30, selection_pr_auc=0.40),
+        ]
+        table = select_main_table(results)
+        self.assertEqual(table["model2_best_tree"].name, "extra_trees")
+
+    def test_main_tree_excludes_model_without_impurity_importance(self):
+        results = [
+            _result(
+                "hist_gradient_boosting",
+                "tree",
+                pr_auc=0.90,
+                selection_pr_auc=0.80,
+            ),
+            _result(
+                "lightgbm", "tree", pr_auc=0.30, selection_pr_auc=0.40
+            ),
+        ]
+        table = select_main_table(results)
+        self.assertEqual(table["model2_best_tree"].name, "lightgbm")
+
     def test_search_returns_nothing_when_the_tuning_split_has_one_class(self):
         """Without both classes there is no signal to pick parameters from."""
         from station_collapse.modeling import Dataset, search_hyperparameters
@@ -191,7 +222,9 @@ class ModelingTest(unittest.TestCase):
 
     def test_main_table_ignores_candidates_that_failed_to_score(self):
         results = [
-            _result("lightgbm", "tree", float("nan")),
+            _result(
+                "lightgbm", "tree", float("nan"), selection_pr_auc=float("nan")
+            ),
             _result("random_forest", "tree", 0.22),
         ]
         self.assertEqual(select_main_table(results)["model2_best_tree"].name, "random_forest")

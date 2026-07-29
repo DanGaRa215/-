@@ -219,10 +219,34 @@ class PanelAndLabelTest(unittest.TestCase):
         )
         self.assertEqual(label["y_collapse30"], 1)
         self.assertEqual(label["disaster_flag"], 1)
-        self.assertFalse(exclusions)
+        self.assertFalse(
+            [
+                row
+                for row in exclusions
+                if row["reason"] != "incomplete_share_denominator"
+            ]
+        )
 
-    def test_base_years_follow_the_fixed_plan_range(self):
-        self.assertEqual(list(BASE_YEARS), list(range(1999, 2015)))
+    def test_incomplete_1999_denominator_is_excluded_from_base_years(self):
+        self.assertEqual(list(BASE_YEARS), list(range(2000, 2015)))
+        panel = self._panel(
+            {
+                "JRE_0001": {year: 100 for year in range(1999, 2020)},
+                "JRE_0002": {year: 200 for year in range(1999, 2020)},
+            }
+        )
+        labels, exclusions = build_labels(
+            panel, self._master(), self._tmp("line_name,note\n")
+        )
+        self.assertNotIn(1999, {row["base_year"] for row in labels})
+        excluded_1999 = [
+            row
+            for row in exclusions
+            if row["base_year"] == 1999
+            and row["reason"] == "incomplete_share_denominator"
+        ]
+        self.assertEqual(len(excluded_1999), 2)
+        self.assertIn(2000, {row["base_year"] for row in labels})
 
     def test_station_transferred_away_is_excluded_not_labelled_as_collapse(self):
         """A station that leaves JR East stops being published.
@@ -242,7 +266,7 @@ class PanelAndLabelTest(unittest.TestCase):
         labelled_years = {
             row["base_year"] for row in labels if row["station_id"] == "JRE_0001"
         }
-        self.assertEqual(labelled_years, {1999, 2000, 2001, 2002, 2003, 2004})
+        self.assertEqual(labelled_years, {2000, 2001, 2002, 2003, 2004})
         dropped = {
             row["base_year"]
             for row in exclusions
@@ -266,6 +290,7 @@ class PanelAndLabelTest(unittest.TestCase):
             row["base_year"]
             for row in exclusions
             if row["station_id"] == "JRE_0001"
+            and row["reason"] == "missing_riders_in_label_window"
         }
         self.assertEqual(affected, set(range(2006, 2012)))
         self.assertFalse(

@@ -125,14 +125,19 @@ def main() -> None:
     missing_libraries = []
     best_params: dict = {}
 
+    selection_scores = trend_rule_scores(tune_select)
+    selection_result = evaluate_scores(
+        "trend_rule", "baseline", tune_select.y, selection_scores,
+        tune_select.early_detection, 0.0, 0.0, [],
+    )
     started = time.perf_counter()
     scores = trend_rule_scores(evaluation)
-    results.append(
-        evaluate_scores(
-            "trend_rule", "baseline", evaluation.y, scores,
-            evaluation.early_detection, 0.0, time.perf_counter() - started, [],
-        )
+    result = evaluate_scores(
+        "trend_rule", "baseline", evaluation.y, scores,
+        evaluation.early_detection, 0.0, time.perf_counter() - started, [],
     )
+    result.selection_pr_auc = selection_result.pr_auc
+    results.append(result)
 
     factories = candidate_factories()
     for name in EXPECTED_CANDIDATES:
@@ -148,6 +153,26 @@ def main() -> None:
                 name, factory, train, tune_search
             )
             best_params[name] = {"params": params, "tune_search_pr_auc": search_score}
+
+            # Choose the representative of each model family on 2011 only.
+            # SVM uses its raw decision function here; calibrating and scoring on
+            # the same tune-select rows would make its selection score optimistic.
+            selection_model, _ = fit_candidate(
+                name, factory, train, tune_select, params, calibrate=False
+            )
+            selection_scores = (
+                selection_model.predict_proba(tune_select.X)[:, 1]
+                if hasattr(selection_model, "predict_proba")
+                else selection_model.decision_function(tune_select.X)
+            )
+            selection_result = evaluate_scores(
+                name, family, tune_select.y,
+                np.asarray(selection_scores, dtype=float),
+                tune_select.early_detection, 0.0, 0.0, [],
+            )
+
+            # Only after the 2011 selection score is fixed do we touch eval.
+            # SVM probability calibration is also confined to 2011.
             model, notes = fit_candidate(name, factory, train, tune_select, params)
             fit_seconds = time.perf_counter() - fit_started
 
@@ -167,12 +192,12 @@ def main() -> None:
             )
             continue
 
-        results.append(
-            evaluate_scores(
-                name, family, evaluation.y, np.asarray(scores, dtype=float),
-                evaluation.early_detection, fit_seconds, predict_seconds, notes,
-            )
+        result = evaluate_scores(
+            name, family, evaluation.y, np.asarray(scores, dtype=float),
+            evaluation.early_detection, fit_seconds, predict_seconds, notes,
         )
+        result.selection_pr_auc = selection_result.pr_auc
+        results.append(result)
 
     audit_dir = Path(args.audit_dir)
     write_csv(
@@ -181,6 +206,11 @@ def main() -> None:
             {
                 "model": r.name,
                 "family": r.family,
+                "tune_select_pr_auc": (
+                    ""
+                    if r.selection_pr_auc is None
+                    else f"{r.selection_pr_auc:.6g}"
+                ),
                 "pr_auc": f"{r.pr_auc:.6g}",
                 "recall_at_100": f"{r.recall_at_k:.6g}",
                 "hits_at_100": r.hits_at_k,
@@ -196,8 +226,9 @@ def main() -> None:
             for r in results
         ],
         [
-            "model", "family", "pr_auc", "recall_at_100", "hits_at_100", "roc_auc",
-            "accuracy", "early_pr_auc", "early_samples", "early_positives",
+            "model", "family", "tune_select_pr_auc", "pr_auc", "recall_at_100",
+            "hits_at_100", "roc_auc", "accuracy", "early_pr_auc",
+            "early_samples", "early_positives",
             "fit_seconds", "predict_seconds", "notes",
         ],
     )
@@ -215,6 +246,7 @@ def main() -> None:
         },
         "feature_rows_skipped": len(skipped),
         "missing_libraries": missing_libraries,
+        "model_selection_basis": "2011 tune_select PR-AUC",
         "hyperparameters": best_params,
         "main_table": {
             slot: (None if result is None else asdict(result))

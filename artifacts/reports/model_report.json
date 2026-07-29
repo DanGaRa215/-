@@ -41,24 +41,25 @@
   ],
   "split_sizes": {
     "train": {
-      "samples": 6735,
+      "samples": 6749,
       "positives": 250
     },
     "tune_search": {
-      "samples": 891,
+      "samples": 893,
       "positives": 28
     },
     "tune_select": {
-      "samples": 886,
+      "samples": 888,
       "positives": 27
     },
     "eval": {
-      "samples": 2599,
-      "positives": 100
+      "samples": 2605,
+      "positives": 101
     }
   },
-  "feature_rows_skipped": 5557,
+  "feature_rows_skipped": 4463,
   "missing_libraries": [],
+  "model_selection_basis": "2011 tune_select PR-AUC",
   "hyperparameters": {
     "logreg_l1": {
       "params": {
@@ -77,132 +78,135 @@
         "model__C": 0.1,
         "model__l1_ratio": 0.8
       },
-      "tune_search_pr_auc": 0.28099700946432316
+      "tune_search_pr_auc": 0.28095711879943247
     },
     "random_forest": {
       "params": {
         "min_samples_leaf": 2,
         "max_features": "sqrt"
       },
-      "tune_search_pr_auc": 0.46690522101409615
+      "tune_search_pr_auc": 0.4823129309447596
     },
     "extra_trees": {
       "params": {
         "min_samples_leaf": 2
       },
-      "tune_search_pr_auc": 0.4541468179602085
+      "tune_search_pr_auc": 0.4638919523462905
     },
     "hist_gradient_boosting": {
       "params": {
         "learning_rate": 0.1,
         "max_leaf_nodes": 31
       },
-      "tune_search_pr_auc": 0.4677689461349526
+      "tune_search_pr_auc": 0.48911245097324996
     },
     "lightgbm": {
       "params": {
         "learning_rate": 0.1,
-        "num_leaves": 15
+        "num_leaves": 31
       },
-      "tune_search_pr_auc": 0.5342640379595347
+      "tune_search_pr_auc": 0.5208174459936414
     },
     "xgboost": {
       "params": {
         "learning_rate": 0.1,
         "max_depth": 6
       },
-      "tune_search_pr_auc": 0.5075020630148673
+      "tune_search_pr_auc": 0.47598747454285556
     },
     "catboost": {
       "params": {
         "learning_rate": 0.1,
         "depth": 6
       },
-      "tune_search_pr_auc": 0.5395147833309151
+      "tune_search_pr_auc": 0.5580366133102402
     },
     "rbf_svm": {
       "params": {
         "model__C": 10.0,
         "model__gamma": "scale"
       },
-      "tune_search_pr_auc": 0.17830042764970597
+      "tune_search_pr_auc": 0.1782994581875081
     },
     "mlp": {
       "params": {
         "model__hidden_layer_sizes": [
-          32,
-          16
+          64
         ],
         "model__alpha": 0.0001
       },
-      "tune_search_pr_auc": 0.2498268258911599
+      "tune_search_pr_auc": 0.2398732809652863
     }
   },
   "main_table": {
     "model0_trend_rule": {
       "name": "trend_rule",
       "family": "baseline",
-      "pr_auc": 0.1734550081384519,
-      "recall_at_k": 0.23,
+      "pr_auc": 0.1720990949715535,
+      "recall_at_k": 0.22772277227722773,
       "hits_at_k": 23,
-      "roc_auc": 0.6611164465786314,
-      "accuracy": 0.517121969988457,
+      "roc_auc": 0.6547662354094836,
+      "accuracy": 0.5166986564299424,
       "fit_seconds": 0.0,
-      "predict_seconds": 2.7542002499103546e-05,
-      "early_pr_auc": 0.08155914403632779,
+      "predict_seconds": 8.445800631307065e-05,
+      "selection_pr_auc": 0.05091900407819965,
+      "early_pr_auc": 0.08152483727580366,
       "early_positives": 29,
-      "early_samples": 1441,
+      "early_samples": 1447,
       "notes": []
     },
     "model1_best_linear": {
-      "name": "logreg_l1",
+      "name": "logreg_elasticnet",
       "family": "linear",
-      "pr_auc": 0.25334667825631024,
-      "recall_at_k": 0.3,
+      "pr_auc": 0.2544512289597789,
+      "recall_at_k": 0.297029702970297,
       "hits_at_k": 30,
-      "roc_auc": 0.9116766706682673,
-      "accuracy": 0.5386687187379762,
-      "fit_seconds": 2.833296541997697,
-      "predict_seconds": 0.001962625014130026,
-      "early_pr_auc": 0.22395701293124573,
+      "roc_auc": 0.9124964413374245,
+      "accuracy": 0.5389635316698657,
+      "fit_seconds": 9.866663541994058,
+      "predict_seconds": 0.0005515000084415078,
+      "selection_pr_auc": 0.1400617335238772,
+      "early_pr_auc": 0.2235972503593801,
       "early_positives": 29,
-      "early_samples": 1441,
+      "early_samples": 1447,
       "notes": [
-        "tuned:model__C=0.1"
+        "tuned:model__C=0.1,model__l1_ratio=0.8"
       ]
     },
     "model2_best_tree": {
-      "name": "extra_trees",
+      "name": "xgboost",
       "family": "tree",
-      "pr_auc": 0.28127041107636114,
-      "recall_at_k": 0.33,
-      "hits_at_k": 33,
-      "roc_auc": 0.9080392156862744,
-      "accuracy": 0.5378991919969219,
-      "fit_seconds": 2.207196165982168,
-      "predict_seconds": 0.31525337501079775,
-      "early_pr_auc": 0.22035468163912625,
+      "pr_auc": 0.22244832088661484,
+      "recall_at_k": 0.25742574257425743,
+      "hits_at_k": 26,
+      "roc_auc": 0.8279149400563061,
+      "accuracy": 0.5320537428023032,
+      "fit_seconds": 2.7939304169849493,
+      "predict_seconds": 0.0024542910105083138,
+      "selection_pr_auc": 0.34100446033474024,
+      "early_pr_auc": 0.1912837028977928,
       "early_positives": 29,
-      "early_samples": 1441,
+      "early_samples": 1447,
       "notes": [
-        "tuned:min_samples_leaf=2"
+        "tuned:learning_rate=0.1,max_depth=6"
       ]
     },
     "model3_best_other": {
       "name": "mlp",
       "family": "other",
-      "pr_auc": 0.1335093255225158,
-      "recall_at_k": 0.12,
-      "hits_at_k": 12,
-      "roc_auc": 0.836310524209684,
-      "accuracy": 0.5348210850327049,
-      "fit_seconds": 4.745417833997635,
-      "predict_seconds": 0.0005348330014385283,
-      "early_pr_auc": 0.10141970852348514,
+      "pr_auc": 0.19933068906772702,
+      "recall_at_k": 0.2376237623762376,
+      "hits_at_k": 24,
+      "roc_auc": 0.8648103628254199,
+      "accuracy": 0.5358925143953934,
+      "fit_seconds": 5.327976499975193,
+      "predict_seconds": 0.0005579580029007047,
+      "selection_pr_auc": 0.15616973670309506,
+      "early_pr_auc": 0.13677266726897283,
       "early_positives": 29,
-      "early_samples": 1441,
+      "early_samples": 1447,
       "notes": [
-        "tuned:model__alpha=0.0001,model__hidden_layer_sizes=(32, 16)",
+        "tuned:model__alpha=0.0001,model__hidden_layer_sizes=(64,)",
         "balanced_by_repeating_positives_x26"
       ]
     }
