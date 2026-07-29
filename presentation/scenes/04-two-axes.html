@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>2軸評価</title>
+<link rel="stylesheet" href="../css/theme.css">
+</head>
+<body data-steps="1">
+<div class="stage" id="stage">
+
+<!-- 口頭: 需要だけ見ると「いま乗客が少ない駅」しか分からない。 -->
+<!-- 口頭: 崩壊リスク＝5年後に、その駅の利用者（乗車人員）がさらに減るかを機械学習で予測。 -->
+<!-- 口頭: 社会的影響＝利用者が少なくても、防災・生活・物流の面で地域にとって重要かをGISで測る。 -->
+<!-- 口頭: 両方とも高い駅が、需要統計では見落とす重要駅。 -->
+<header class="slide-header compact">
+  <div class="slide-section section-joint in">全体</div>
+  <h1 class="slide-title in" style="--d:.08s">2軸で駅を評価する</h1>
+</header>
+<div class="slide-body lean-slide centered tight-top">
+  <div class="axis-cards in" style="--d:.12s">
+    <div class="axis-card axis-pred">
+      <div class="axis-label">① 崩壊リスク</div>
+      <p class="axis-q">5年後、<br>乗車人員はさらに減る？</p>
+      <p class="axis-sub">その駅の利用者が減り続けるリスク</p>
+      <p class="axis-how">機械学習で予測</p>
+    </div>
+    <div class="axis-card axis-impact">
+      <div class="axis-label">② 社会的影響</div>
+      <p class="axis-q">利用者が少なくても<br>地域に必要？</p>
+      <p class="axis-sub">防災・生活・物流での役割</p>
+      <p class="axis-how">GISで集計</p>
+    </div>
+  </div>
+  <p class="lead fade" data-stepgroup="1" style="--d:.1s;animation-play-state:paused;margin-top:20px;font-size:34px;line-height:1.4">
+    利用者は減る見込みなのに、地域では重要<br>
+    → <span class="highlight">需要統計では見落とす駅</span>
+  </p>
+</div>
+
+<footer class="slide-footer"><span class="mark">乗車人員シェアに基づく利用崩壊予測</span><span>4 / 13</span></footer>
+</div>
+<script src="../js/step-reveal.js"></script>
+
+</body>
+</html>

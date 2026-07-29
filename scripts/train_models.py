@@ -339,10 +339,10 @@ def _write_disaster_sensitivity(audit_dir: Path, labels, results, evaluation, ma
 def _write_predictions(
     args, columns, train: Dataset, tune_select: Dataset, main_table, best_params, band: float,
 ) -> None:
-    """Score every station in the master at the latest base year with the best tree model."""
+    """Score every station in the master at the latest base year with the adopted linear model."""
     import numpy as np
 
-    best = main_table.get("model2_best_tree") or main_table.get("model1_best_linear")
+    best = main_table.get("model1_best_linear") or main_table.get("model2_best_tree")
     if best is None or best.pr_auc != best.pr_auc:
         print("no usable model for pred.csv", flush=True)
         return
